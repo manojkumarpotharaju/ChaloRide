@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo — Driver Assigned</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-background flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 px-gutter-md bg-surface border-b border-outline-variant flex items-center justify-between shrink-0">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" class="inline-flex items-center justify-center w-12 h-12 rounded bg-surface-card text-on-surface border border-outline-variant">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+      <div class="text-center">
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Driver Arriving in 3 mins</h1>
+        <p data-design-text-token="label-md" class="font-label text-label-md text-success">On the way to Madhapur Metro</p>
+      </div>
+      <button type="button" class="min-h-[40px] px-gutter-sm rounded bg-danger-container text-on-danger-container font-label text-label-md">Cancel</button>
+    </header>
+
+    <main class="flex-1 flex flex-col">
+      <div class="relative flex-1 min-h-[260px] bg-surface-container overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCkt5dlm9wO67AOcyR-MPQS3cOMbwPb0CIRgxfL-lOuD0bEHtWnULXh5cRF5mjwz04VkzeMKb6Lax_nLoQTzfkTYMMpxFaTbOJToTZJKS5xwrzbUhcbLYi_-Gz8SLsD-kXOxBqgjlVhPAec5kdMCRJp2g3_BLWA72yi6l7VClEK6hOYwYdSuAt1511COzdTK8yl5KWSVwsiuOiO5uR_J-uLCBOZKg6_u3VEqsI6vyZHDvJ41qDf9a5IHu_C" alt="Driver approaching pickup" class="w-full h-full object-cover absolute inset-0">
+        <div class="absolute top-gutter-md left-gutter-md bg-primary text-on-primary px-gutter-md py-gutter-sm rounded flex items-center gap-gutter-sm">
+          <span class="font-label text-label-md">Start PIN</span>
+          <span class="font-headline text-headline-md tabular-nums text-accent">4829</span>
+        </div>
+      </div>
+
+      <section class="bg-surface border-t border-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <!-- Driver Card -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAiTypEPsVAVr-IBFDYgTgcggLCKanPR8k2ZH8_HfS_OAR9Ww5_TNdPc403kc6Tz90UiqQTh9aiVTBeasISBkEHQsflIYqLDV0y-OVPZ4AOvQ5T6XMsPQ2NHBWoAUSwtbrx_O50askd84Cj-qfLT7qALI7zbdTSpid8mIUPSfM3C6FqOrVx66f4FpCYqYYCrcVV1b6ke_vZCnjvPG_RIiN-L153YK5mEnDtQITQ_V6u4ZxM_MoINCxB" alt="Ramesh Kumar" class="w-14 h-14 rounded-full object-cover border border-outline">
+              <div>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Ramesh Kumar</h2>
+                <div class="flex items-center gap-gutter-xs text-on-surface-variant font-body text-body-md">
+                  <span class="material-symbols-outlined text-accent text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+                  <span class="font-semibold text-on-surface tabular-nums">4.8</span>
+                  <span>• 1,420 rides</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="px-gutter-sm py-gutter-xs rounded bg-accent text-on-accent font-label text-label-lg tabular-nums">TS 09 UB 4821</div>
+              <div data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Bajaj RE Auto</div>
+            </div>
+          </div>
+
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="min-h-[48px] rounded bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Call Driver</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[48px] rounded bg-surface text-on-surface border border-outline inline-flex items-center justify-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Chat</span>
+            </button>
+          </footer>
+        </article>
+
+        <div class="flex items-center justify-between px-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Paying via UPI</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹145</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

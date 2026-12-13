@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo — Ride Results &amp; Checkout</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-outline-variant sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto h-full px-gutter-lg flex items-center justify-between">
+        <a href="#home" class="flex items-center gap-gutter-sm">
+          <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_car</span></span>
+          <span class="font-title text-title-lg text-on-surface">VahanGo</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-gutter-lg font-label text-label-lg text-on-surface">
+          <a href="#city">City Rides</a><a href="#outstation">Outstation</a><a href="#drive">Drive With Us</a><a href="#track">Track Trip</a>
+        </nav>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded bg-accent text-on-accent font-label text-label-lg">Book Ride</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+      <!-- Left: Ride Results -->
+      <section class="lg:col-span-7 flex flex-col gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface">Madhapur Metro → Secunderabad</h1>
+          <p class="font-body text-body-md text-on-surface-variant tabular-nums">14.2 km • ~38 mins • Choose a ride</p>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="bg-surface-card border-2 border-primary rounded p-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-12 h-12 rounded bg-accent text-on-accent flex items-center justify-center"><span class="material-symbols-outlined">electric_rickshaw</span></span>
+              <div>
+                <h2 class="font-title text-title-md text-on-surface">VahanGo Auto</h2>
+                <p class="font-body text-body-md text-on-surface-variant">3 mins away • 3 seats</p>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">₹145</span>
+          </div>
+
+          <div class="bg-surface-card border border-outline-variant rounded p-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-12 h-12 rounded bg-surface-container text-on-surface flex items-center justify-center"><span class="material-symbols-outlined">directions_car</span></span>
+              <div>
+                <h2 class="font-title text-title-md text-on-surface">VahanGo Mini</h2>
+                <p class="font-body text-body-md text-on-surface-variant">4 mins away • AC Hatchback</p>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">₹220</span>
+          </div>
+
+          <div class="bg-surface-card border border-outline-variant rounded p-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-12 h-12 rounded bg-surface-container text-on-surface flex items-center justify-center"><span class="material-symbols-outlined">local_taxi</span></span>
+              <div>
+                <h2 class="font-title text-title-md text-on-surface">VahanGo Sedan</h2>
+                <p class="font-body text-body-md text-on-surface-variant">6 mins away • Extra luggage space</p>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">₹285</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Checkout Summary -->
+      <aside class="lg:col-span-5">
+        <article class="bg-surface-card border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-lg text-on-surface">Booking Checkout</h2>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface">Passenger Mobile (+91)</span>
+            <input type="tel" value="+91 98490 54321" class="min-h-[48px] rounded bg-surface border border-outline px-gutter-md font-body text-body-md text-on-surface tabular-nums">
+          </label>
+          <div class="flex flex-col gap-gutter-xs font-body text-body-md">
+            <div class="flex justify-between"><span>Base &amp; Distance Fare</span><span class="tabular-nums">₹163</span></div>
+            <div class="flex justify-between text-success"><span>Promo HYD50</span><span class="tabular-nums">-₹25</span></div>
+            <div class="flex justify-between"><span>GST (5%)</span><span class="tabular-nums">₹7</span></div>
+            <div class="h-px bg-outline-variant my-gutter-xs"></div>
+            <div class="flex justify-between font-title text-title-lg"><span>Total</span><span class="tabular-nums">₹145</span></div>
+          </div>
+          <button type="button" class="w-full min-h-[48px] rounded bg-accent text-on-accent font-label text-label-lg">Pay ₹145 via UPI &amp; Confirm</button>
+        </article>
+      </aside>
+    </main>
+
+    <footer class="bg-primary text-on-primary py-gutter-xl">
+      <div class="max-w-7xl mx-auto px-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <div>
+          <div class="font-title text-title-lg">VahanGo Mobility Pvt Ltd</div>
+          <div class="font-body text-body-md opacity-80">T-Hub Phase 2, Madhapur, Hyderabad, Telangana 500081</div>
+        </div>
+        <div class="flex flex-wrap gap-gutter-lg font-label text-label-md">
+          <a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><a href="#refunds">Refunds</a><a href="#delete">Account Deletion</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

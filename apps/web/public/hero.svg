@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Auto and cab on a road">
+  <rect width="640" height="420" rx="24" fill="#E3DFFF"/>
+  <circle cx="520" cy="90" r="46" fill="#F59E0B"/>
+  <path d="M0 250 C120 210 220 230 320 215 C430 198 520 210 640 190 L640 420 L0 420 Z" fill="#CBD5E1"/>
+  <path d="M0 300 L640 300 L640 380 L0 380 Z" fill="#1E1B4B"/>
+  <path d="M30 340 H110 M170 340 H250 M310 340 H390 M450 340 H530 M590 340 H640" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(70 230)">
+    <path d="M10 70 Q10 10 70 10 H130 Q160 10 165 40 L170 70 Z" fill="#F59E0B"/>
+    <path d="M30 60 Q30 25 70 25 H125 Q145 25 148 45 L150 60 Z" fill="#FEF3C7"/>
+    <rect x="0" y="66" width="180" height="16" rx="8" fill="#1E1B4B"/>
+    <circle cx="40" cy="86" r="16" fill="#0F0D2E"/><circle cx="40" cy="86" r="6" fill="#CBD5E1"/>
+    <circle cx="150" cy="86" r="16" fill="#0F0D2E"/><circle cx="150" cy="86" r="6" fill="#CBD5E1"/>
+  </g>
+  <g transform="translate(330 220)">
+    <path d="M10 70 L40 30 Q50 18 70 18 H170 Q190 18 200 32 L230 70 Z" fill="#FFFFFF"/>
+    <path d="M55 60 L75 32 H120 V60 Z M130 32 H170 L190 60 H130 Z" fill="#E3DFFF"/>
+    <rect x="0" y="66" width="250" height="22" rx="10" fill="#F59E0B"/>
+    <rect x="105" y="4" width="40" height="14" rx="4" fill="#F59E0B"/>
+    <circle cx="55" cy="92" r="18" fill="#0F0D2E"/><circle cx="55" cy="92" r="7" fill="#CBD5E1"/>
+    <circle cx="195" cy="92" r="18" fill="#0F0D2E"/><circle cx="195" cy="92" r="7" fill="#CBD5E1"/>
+  </g>
+</svg>

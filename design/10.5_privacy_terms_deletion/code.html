@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo — Privacy, Terms, Refunds &amp; Account Deletion</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto h-full px-gutter-lg flex items-center justify-between">
+        <a href="#home" class="flex items-center gap-gutter-sm">
+          <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_car</span></span>
+          <span class="font-title text-title-lg text-on-surface">VahanGo</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-gutter-lg font-label text-label-lg text-on-surface">
+          <a href="#city">City Rides</a><a href="#outstation">Outstation</a><a href="#drive">Drive With Us</a><a href="#track">Track Trip</a>
+        </nav>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded bg-accent text-on-accent font-label text-label-lg">Book Ride</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+      <aside class="md:col-span-3 flex flex-col gap-gutter-xs">
+        <a href="#privacy" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">Privacy Policy</a>
+        <a href="#terms" class="px-gutter-md py-gutter-sm rounded bg-surface-card border border-outline-variant text-on-surface font-label text-label-lg">Terms of Service</a>
+        <a href="#refunds" class="px-gutter-md py-gutter-sm rounded bg-surface-card border border-outline-variant text-on-surface font-label text-label-lg">Cancellation &amp; Refunds</a>
+        <a href="#deletion" class="px-gutter-md py-gutter-sm rounded bg-surface-card border border-outline-variant text-danger font-label text-label-lg">Account Deletion</a>
+      </aside>
+
+      <article class="md:col-span-9 flex flex-col gap-gutter-lg max-w-prose">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface">Policies &amp; Data Controls</h1>
+          <p class="font-body text-body-md text-on-surface-variant">Last updated: 12 December 2026 • Compliant with DPDP Act, India</p>
+        </div>
+
+        <section class="flex flex-col gap-gutter-xs">
+          <h2 class="font-title text-title-lg text-on-surface">1. Privacy Policy</h2>
+          <p class="font-body text-body-md text-on-surface-variant">VahanGo collects your +91 mobile number, trip coordinates, and KYC documents strictly to fulfill rides, issue GST invoices, and power 24/7 SOS safety.</p>
+        </section>
+
+        <section class="flex flex-col gap-gutter-xs">
+          <h2 class="font-title text-title-lg text-on-surface">2. Terms &amp; Refund Policy</h2>
+          <p class="font-body text-body-md text-on-surface-variant">Outstation seats cancelled more than 2 hours before departure receive a 100% UPI refund within 4 hours. City rides cancelled after driver dispatch incur a ₹25 fee.</p>
+        </section>
+
+        <section class="bg-danger-container border border-danger rounded p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-on-danger-container">3. Request Account Deletion</h2>
+          <p class="font-body text-body-md text-on-danger-container">Permanently delete your VahanGo passenger or partner profile and personal data (GST records retained for 7 years as required by Indian law).</p>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <input type="tel" placeholder="+91 98490 54321" class="min-h-[48px] rounded bg-surface border border-outline px-gutter-md tabular-nums">
+            <button type="button" class="min-h-[48px] px-gutter-lg rounded bg-danger text-on-danger font-label text-label-lg">Request Deletion</button>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <footer class="bg-primary text-on-primary py-gutter-xl">
+      <div class="max-w-7xl mx-auto px-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <div>
+          <div class="font-title text-title-lg">VahanGo Mobility Pvt Ltd</div>
+          <div class="font-body text-body-md opacity-80">T-Hub Phase 2, Madhapur, Hyderabad, Telangana 500081</div>
+        </div>
+        <div class="flex flex-wrap gap-gutter-lg font-label text-label-md">
+          <a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><a href="#refunds">Refunds</a><a href="#delete">Account Deletion</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

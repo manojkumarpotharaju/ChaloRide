@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo Admin — Support Tickets &amp; Disputes</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="w-60 bg-primary text-on-primary min-h-[1024px] shrink-0 p-gutter-md flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm">
+          <span class="w-9 h-9 rounded bg-accent text-on-accent flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">directions_car</span></span>
+          <span class="font-title text-title-md">VahanGo Admin</span>
+        </div>
+        <nav class="flex flex-col gap-gutter-xs font-label text-label-lg">
+          <a href="#overview" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a>
+          <a href="#kyc" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">badge</span><span>KYC Review</span></a>
+          <a href="#users" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">group</span><span>Users &amp; Partners</span></a>
+          <a href="#rides" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">route</span><span>Rides &amp; Trips</span></a>
+          <a href="#pricing" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">payments</span><span>Pricing</span></a>
+          <a href="#sos" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center justify-between"><span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">sos</span><span>SOS Console</span></span><span class="px-gutter-xs rounded bg-danger text-on-danger text-label-md">2</span></a>
+          <a href="#finance" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span>Finance &amp; GST</span></a>
+          <a href="#support" class="px-gutter-md py-gutter-sm rounded bg-accent text-on-accent flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">support_agent</span><span>Support</span></a>
+          <a href="#coupons" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">verified_user</span><span>Coupons &amp; Audit</span></a>
+        </nav>
+      </div>
+      <div class="px-gutter-sm font-body text-body-md opacity-80">Hyderabad HQ</div>
+    </aside>
+
+    <div class="flex-1 flex flex-col">
+      <header class="h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between">
+        <h1 class="font-title text-title-lg text-on-surface">Support Tickets &amp; Disputes</h1>
+        <span class="px-gutter-sm py-gutter-xs rounded bg-accent-container text-on-accent-container font-label text-label-md">18 Open Tickets</span>
+      </header>
+
+      <main class="flex-1 p-gutter-lg grid grid-cols-12 gap-gutter-lg">
+        <section class="col-span-5 flex flex-col gap-gutter-sm">
+          <div class="bg-surface-card border-2 border-primary rounded p-gutter-md">
+            <div class="flex justify-between"><span class="font-title text-title-md">#TKT-5510 • Lost Item</span><span class="px-gutter-xs rounded bg-danger-container text-on-danger-container font-label text-label-md">High</span></div>
+            <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Karthik Reddy • Laptop backpack in Auto TS 09 UB 4821</p>
+          </div>
+          <div class="bg-surface-card border border-outline-variant rounded p-gutter-md">
+            <div class="flex justify-between"><span class="font-title text-title-md">#TKT-5509 • Fare Dispute</span><span class="px-gutter-xs rounded bg-accent-container text-on-accent-container font-label text-label-md">Medium</span></div>
+            <p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">Ananya Rao • Extra ₹80 toll charged on ORR</p>
+          </div>
+        </section>
+
+        <section class="col-span-7 bg-surface-card border border-outline-variant rounded p-gutter-lg flex flex-col justify-between">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-title text-title-lg">Ticket #TKT-5510 — Lost Backpack</h2>
+              <span class="font-label text-label-md text-on-surface-variant">Trip #VG-88412</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface">Passenger reports leaving a black Dell laptop backpack in Ramesh Kumar&#39;s Auto after dropping at Secunderabad Railway Station.</p>
+            <div class="bg-surface border border-outline rounded p-gutter-md font-body text-body-md">
+              <div class="font-semibold">Driver Contacted:</div>
+              <div>Masked call connected at 10:15 AM. Driver confirmed item is in the rear cabin and will drop it at Madhapur Hub.</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-gutter-md">
+            <button type="button" class="min-h-[48px] px-gutter-lg rounded bg-surface border border-outline font-label text-label-lg">Issue ₹100 Goodwill</button>
+            <button type="button" class="min-h-[48px] px-gutter-lg rounded bg-primary text-on-primary font-label text-label-lg">Resolve Ticket</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

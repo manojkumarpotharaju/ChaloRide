@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo — Hyderabad City &amp; Outstation Rides</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Website Header -->
+    <header class="h-16 bg-surface border-b border-outline-variant sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto h-full px-gutter-lg flex items-center justify-between">
+        <a href="#home" class="flex items-center gap-gutter-sm">
+          <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_car</span>
+          </span>
+          <span class="font-title text-title-lg text-on-surface">VahanGo</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-gutter-lg font-label text-label-lg text-on-surface">
+          <a href="#city" class="hover:text-primary">City Rides</a>
+          <a href="#outstation" class="hover:text-primary">Outstation</a>
+          <a href="#drive" class="hover:text-primary">Drive With Us</a>
+          <a href="#track" class="hover:text-primary">Track Trip</a>
+        </nav>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="min-h-[44px] px-gutter-md rounded bg-accent text-on-accent font-label text-label-lg">Book Ride</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero + Booking Widget -->
+      <section class="max-w-7xl mx-auto px-gutter-lg py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="px-gutter-sm py-gutter-xs rounded bg-accent-container text-on-accent-container font-label text-label-md self-start">HYDERABAD • TELANGANA</span>
+            <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-balance">Reliable city &amp; outstation rides across Telangana.</h1>
+            <p class="font-body text-body-lg text-on-surface-variant text-pretty">Book Bikes, Autos, Cabs, or verified Outstation carpools from Madhapur, HITEC City, and RGIA Airport.</p>
+          </div>
+
+          <!-- Booking Widget -->
+          <article class="bg-surface-card border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-2 bg-surface-container p-gutter-xs rounded">
+              <button type="button" class="min-h-[40px] rounded bg-primary text-on-primary font-label text-label-lg">City Ride</button>
+              <button type="button" class="min-h-[40px] rounded text-on-surface font-label text-label-lg">Outstation</button>
+            </div>
+            <input type="text" value="Madhapur Metro Station, Hyderabad" aria-label="Pickup" class="min-h-[48px] rounded bg-surface border border-outline px-gutter-md font-body text-body-md text-on-surface">
+            <input type="text" value="Secunderabad Railway Station" aria-label="Drop" class="min-h-[48px] rounded bg-surface border border-outline px-gutter-md font-body text-body-md text-on-surface">
+            <div class="bg-surface border border-outline-variant rounded p-gutter-md flex items-center justify-between">
+              <div>
+                <div class="font-label text-label-md text-on-surface-variant">ESTIMATED FARE</div>
+                <div class="font-title text-title-lg text-on-surface tabular-nums">Auto ₹145 • Mini ₹220</div>
+              </div>
+              <span class="font-label text-label-md text-success">14.2 km</span>
+            </div>
+            <button type="button" class="w-full min-h-[48px] rounded bg-accent text-on-accent font-label text-label-lg">See Rides &amp; Book</button>
+          </article>
+        </div>
+
+        <div class="lg:col-span-7">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCyrM2nrnliCjiJpYCiwLCzspbYymn9r3XO45pBdT9PREsF6H_lk0dZGmKYPk48nvv1TeTsAKWnRuLROV9fl-XhU_I_N9leRm6sV4hp6dUmte5IsY-u_jLE8KEFW5s8N2OMZEpBFRyzitnxf2vK0QM5alBz3YUCEPm6Y3TALMMS_4hOlgLirv0qozriEDcgC1ith7xu4j_pQZH9jFRIhm3pNnbLZA0JUnEvemz9TFBbcuEUaWilmcQ0RydW2o4" alt="VahanGo rides on Hyderabad cable bridge" class="w-full h-[460px] object-cover rounded border border-outline-variant">
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared Website Footer -->
+    <footer class="bg-primary text-on-primary py-gutter-xl">
+      <div class="max-w-7xl mx-auto px-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <div>
+          <div class="font-title text-title-lg">VahanGo Mobility Pvt Ltd</div>
+          <div class="font-body text-body-md opacity-80">T-Hub Phase 2, Madhapur, Hyderabad, Telangana 500081</div>
+        </div>
+        <div class="flex flex-wrap gap-gutter-lg font-label text-label-md">
+          <a href="#privacy" class="hover:underline">Privacy Policy</a>
+          <a href="#terms" class="hover:underline">Terms</a>
+          <a href="#refunds" class="hover:underline">Refunds</a>
+          <a href="#delete" class="hover:underline">Account Deletion</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

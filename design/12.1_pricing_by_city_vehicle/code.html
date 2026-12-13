@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VahanGo Admin — Pricing Configuration</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E1B4B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E3DFFF',
+        'on-primary-container': '#181445',
+        'accent': '#F59E0B',
+        'on-accent': '#1E1B4B',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#472A00',
+        'background': '#FFFFFF',
+        'on-background': '#1E1B4B',
+        'surface': '#FFFFFF',
+        'on-surface': '#1E1B4B',
+        'surface-card': '#F8FAFC',
+        'on-surface-card': '#1E1B4B',
+        'surface-container': '#F1F5F9',
+        'on-surface-container': '#1E1B4B',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FEE2E2',
+        'on-danger-container': '#7F1D1D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="w-60 bg-primary text-on-primary min-h-[1024px] shrink-0 p-gutter-md flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm">
+          <span class="w-9 h-9 rounded bg-accent text-on-accent flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">directions_car</span></span>
+          <span class="font-title text-title-md">VahanGo Admin</span>
+        </div>
+        <nav class="flex flex-col gap-gutter-xs font-label text-label-lg">
+          <a href="#overview" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a>
+          <a href="#kyc" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">badge</span><span>KYC Review</span></a>
+          <a href="#users" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">group</span><span>Users &amp; Partners</span></a>
+          <a href="#rides" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">route</span><span>Rides &amp; Trips</span></a>
+          <a href="#pricing" class="px-gutter-md py-gutter-sm rounded bg-accent text-on-accent flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">payments</span><span>Pricing</span></a>
+          <a href="#sos" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center justify-between"><span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">sos</span><span>SOS Console</span></span><span class="px-gutter-xs rounded bg-danger text-on-danger text-label-md">2</span></a>
+          <a href="#finance" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span>Finance &amp; GST</span></a>
+          <a href="#support" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">support_agent</span><span>Support</span></a>
+          <a href="#coupons" class="px-gutter-md py-gutter-sm rounded hover:bg-surface/10 flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">verified_user</span><span>Coupons &amp; Audit</span></a>
+        </nav>
+      </div>
+      <div class="px-gutter-sm font-body text-body-md opacity-80">Hyderabad HQ</div>
+    </aside>
+
+    <div class="flex-1 flex flex-col">
+      <header class="h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <h1 class="font-title text-title-lg text-on-surface">Pricing by City &amp; Vehicle</h1>
+          <select class="min-h-[40px] rounded bg-surface-card border border-outline px-gutter-md font-label text-label-lg">
+            <option selected>Hyderabad (Telangana)</option>
+            <option>Warangal</option>
+            <option>Vijayawada</option>
+          </select>
+        </div>
+        <button type="button" class="min-h-[44px] px-gutter-lg rounded bg-primary text-on-primary font-label text-label-lg">Save Rate Card</button>
+      </header>
+
+      <main class="flex-1 p-gutter-lg">
+        <div class="bg-surface-card border border-outline-variant rounded overflow-hidden">
+          <table class="w-full text-left font-body text-body-md">
+            <thead class="bg-surface-container font-label text-label-md text-on-surface-variant">
+              <tr><th class="p-gutter-md">Vehicle</th><th class="p-gutter-md">Base Fare</th><th class="p-gutter-md">Per km</th><th class="p-gutter-md">Per min</th><th class="p-gutter-md">Surge Cap</th><th class="p-gutter-md">Commission</th><th class="p-gutter-md">Status</th></tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr>
+                <td class="p-gutter-md font-semibold">Bike Taxi</td>
+                <td class="p-gutter-md tabular-nums">₹20</td>
+                <td class="p-gutter-md tabular-nums">₹6.00</td>
+                <td class="p-gutter-md tabular-nums">₹0.50</td>
+                <td class="p-gutter-md tabular-nums">1.5x</td>
+                <td class="p-gutter-md tabular-nums">10%</td>
+                <td class="p-gutter-md"><span class="px-gutter-sm py-[2px] rounded bg-success text-on-success font-label text-label-md">ON</span></td>
+              </tr>
+              <tr>
+                <td class="p-gutter-md font-semibold">Auto</td>
+                <td class="p-gutter-md tabular-nums">₹35</td>
+                <td class="p-gutter-md tabular-nums">₹10.50</td>
+                <td class="p-gutter-md tabular-nums">₹1.00</td>
+                <td class="p-gutter-md tabular-nums">1.5x</td>
+                <td class="p-gutter-md tabular-nums">12%</td>
+                <td class="p-gutter-md"><span class="px-gutter-sm py-[2px] rounded bg-success text-on-success font-label text-label-md">ON</span></td>
+              </tr>
+              <tr>
+                <td class="p-gutter-md font-semibold">Mini (Hatchback)</td>
+                <td class="p-gutter-md tabular-nums">₹55</td>
+                <td class="p-gutter-md tabular-nums">₹13.00</td>
+                <td class="p-gutter-md tabular-nums">₹1.50</td>
+                <td class="p-gutter-md tabular-nums">1.8x</td>
+                <td class="p-gutter-md tabular-nums">15%</td>
+                <td class="p-gutter-md"><span class="px-gutter-sm py-[2px] rounded bg-success text-on-success font-label text-label-md">ON</span></td>
+              </tr>
+              <tr>
+                <td class="p-gutter-md font-semibold">Sedan</td>
+                <td class="p-gutter-md tabular-nums">₹70</td>
+                <td class="p-gutter-md tabular-nums">₹15.50</td>
+                <td class="p-gutter-md tabular-nums">₹2.00</td>
+                <td class="p-gutter-md tabular-nums">1.8x</td>
+                <td class="p-gutter-md tabular-nums">15%</td>
+                <td class="p-gutter-md"><span class="px-gutter-sm py-[2px] rounded bg-success text-on-success font-label text-label-md">ON</span></td>
+              </tr>
+              <tr>
+                <td class="p-gutter-md font-semibold">Cab Pool</td>
+                <td class="p-gutter-md tabular-nums">₹40</td>
+                <td class="p-gutter-md tabular-nums">₹9.00</td>
+                <td class="p-gutter-md tabular-nums">₹1.00</td>
+                <td class="p-gutter-md tabular-nums">1.3x</td>
+                <td class="p-gutter-md tabular-nums">12%</td>
+                <td class="p-gutter-md"><span class="px-gutter-sm py-[2px] rounded bg-surface-container text-on-surface-variant font-label text-label-md">OFF</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,11 @@
+// Test environment. Uses a throwaway database created by global-setup.ts.
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@localhost:54329/chaloride_test';
+process.env.AUTH_JWT_SECRET = 'test-secret-test-secret-test-secret-123456';
+process.env.KYC_MASTER_KEY = Buffer.alloc(32, 7).toString('base64');
+process.env.PII_HASH_KEY = 'test-pii-hash-key-test-pii-hash-key-1234';
+process.env.CRON_SECRET = 'test-cron-secret-123';
+process.env.MAPS_PROVIDER = 'fixture';
+process.env.PUSH_PROVIDER = 'mock';
+process.env.STORAGE_PROVIDER = 'local';
+process.env.STORAGE_DIR = '/tmp/chaloride-test-storage';

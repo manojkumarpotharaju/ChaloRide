@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* ChaloRide design tokens (from the design system file) */
+@theme {
+  --color-primary: #1E1B4B;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #E3DFFF;
+  --color-accent: #F59E0B;
+  --color-on-accent: #1E1B4B;
+  --color-accent-container: #FEF3C7;
+  --color-on-accent-container: #472A00;
+  --color-surface-card: #F8FAFC;
+  --color-surface-container: #F1F5F9;
+  --color-on-surface: #1E1B4B;
+  --color-on-surface-variant: #475569;
+  --color-outline: #CBD5E1;
+  --color-outline-variant: #E2E8F0;
+  --color-success: #15803D;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+  --color-danger: #DC2626;
+  --color-danger-container: #FEE2E2;
+  --color-on-danger-container: #7F1D1D;
+  --radius-md: 12px;
+  --font-sans: Inter, "Noto Sans Telugu", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body { background: #fff; color: var(--color-on-surface); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+@utility card { @apply rounded-[12px] border border-outline-variant bg-surface-card p-4; }
+@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] px-4 font-semibold transition-opacity disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-primary text-on-primary hover:opacity-90; }
+@utility btn-accent { @apply btn bg-accent text-on-accent hover:opacity-90; }
+@utility btn-outline { @apply btn border border-outline bg-white text-primary hover:bg-surface-container; }
+@utility btn-danger { @apply btn bg-danger text-white hover:opacity-90; }
+@utility btn-success { @apply btn bg-success text-white hover:opacity-90; }
+@utility input { @apply min-h-11 w-full rounded-[12px] border border-outline bg-surface-container px-3 text-on-surface; }
+@utility label { @apply text-xs font-semibold text-on-surface-variant; }
+@utility badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+table.tbl { width: 100%; font-size: 0.875rem; }
+table.tbl th { border-bottom: 1px solid var(--color-outline-variant); padding: 0.5rem 0.75rem; text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--color-on-surface-variant); }
+table.tbl td { border-bottom: 1px solid var(--color-outline-variant); padding: 0.5rem 0.75rem; vertical-align: top; }

@@ -1,0 +1,30 @@
+{
+  "name": "chaloride",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @chaloride/api dev",
+    "dev:user": "pnpm --filter mobile-user start",
+    "dev:partner": "pnpm --filter mobile-partner start",
+    "dev:admin": "pnpm --filter admin dev",
+    "dev:web": "pnpm --filter web dev",
+    "db:migrate": "pnpm --filter @chaloride/api db:migrate",
+    "admin:create": "pnpm --filter @chaloride/api admin:create",
+    "sim:drivers": "pnpm --filter @chaloride/api sim:drivers",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "build": "turbo run build",
+    "check:sample-data": "node tools/check-sample-data.mjs",
+    "check:i18n": "node tools/check-i18n.mjs",
+    "db:up": "docker compose up -d db",
+    "setup": "pnpm install && pnpm db:migrate",
+    "dev": "turbo run dev --filter=@chaloride/api --filter=admin --filter=web"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "~5.9.2"
+  }
+}

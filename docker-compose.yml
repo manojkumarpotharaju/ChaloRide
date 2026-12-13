@@ -1,0 +1,11 @@
+# Local Postgres + PostGIS for development (optional — you can use a free Supabase project instead).
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: chaloride
+    ports: ["5432:5432"]
+    volumes: [chaloride-db:/var/lib/postgresql/data]
+volumes:
+  chaloride-db:

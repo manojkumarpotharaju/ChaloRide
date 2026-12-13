@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "ChaloRide Partner",
+    "slug": "chaloride-partner",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "chaloridepartner",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E1B4B"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.chaloride.partner",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "ChaloRide Partner uses your location to send you nearby ride requests and share your live position with your passenger during a trip.",
+        "NSCameraUsageDescription": "Take clear photos of your documents and vehicle for verification.",
+        "NSPhotoLibraryUsageDescription": "Choose photos of your documents and vehicle for verification."
+      }
+    },
+    "android": {
+      "package": "in.chaloride.partner",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E1B4B"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ChaloRide Partner uses your location to send you nearby ride requests and share your live position with your passenger during a trip.",
+          "locationAlwaysAndWhenInUsePermission": "ChaloRide Partner shares your location while you are online, even when the screen is locked, so nearby requests reach you and passengers can follow an active trip.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1E1B4B"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take clear photos of your documents and vehicle for verification.",
+          "photosPermission": "Choose photos of your documents and vehicle for verification."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

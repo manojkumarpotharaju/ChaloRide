@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "ChaloRide",
+    "slug": "chaloride-user",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "chalorideuser",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E1B4B"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.chaloride.user",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "ChaloRide uses your location to set your pickup point and show your driver on the map."
+      }
+    },
+    "android": {
+      "package": "in.chaloride.user",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E1B4B"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ChaloRide uses your location to set your pickup point and show your driver on the map."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1E1B4B"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
