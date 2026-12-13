@@ -1,4 +1,5 @@
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import React, { useEffect, useRef, useState } from 'react';
@@ -290,11 +291,14 @@ export async function registerPush(api: ReturnType<typeof useApp>['api']): Promi
     const { status } = await Notifications.getPermissionsAsync();
     const final = status === 'granted' ? status : (await Notifications.requestPermissionsAsync()).status;
     if (final !== 'granted') return;
-    const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
-    const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+      || Constants.expoConfig?.extra?.eas?.projectId
+      || Constants.easConfig?.projectId;
+    if (!projectId) throw new Error('EAS project ID is missing. Link this app to EAS or set EXPO_PUBLIC_EAS_PROJECT_ID.');
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     await api.post('/me/push-token', { token, platform: Platform.OS });
-  } catch {
-    // Push is optional in the beta; in-app polling still updates every screen.
+  } catch (error) {
+    console.warn('[push] registration failed', error instanceof Error ? error.message : String(error));
   }
 }
 

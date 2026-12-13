@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Badge, BetaBanner, Button, Card, currentPosition, errMsg, Icon, Map, OfflineBanner, T, useApp } from '@chaloride/app-kit';
+import { Badge, BetaBanner, Button, Card, currentPosition, errMsg, Icon, Map, OfflineBanner, registerPush, T, useApp } from '@chaloride/app-kit';
 import { colors, radius, space } from '@chaloride/shared';
 import { useDriver } from '@/lib/driver';
 import { startDriverLocationUpdates, stopDriverLocationUpdates } from '@/lib/driver-location-task';
@@ -13,12 +13,13 @@ import { inr } from '@/lib/format';
 /* 8.1 partner home — online toggle, today's earnings, map */
 export default function Home() {
   const router = useRouter();
-  const { t, api } = useApp();
+  const { t, api, token } = useApp();
   const { state, refresh, error, trackingError } = useDriver();
   const { partner } = usePartner();
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { currentPosition().then(setPos).catch(() => {}); }, []);
+  useEffect(() => { if (token) void registerPush(api); }, [api, token]);
   const online = !!state?.online;
   const requestBackgroundLocation = () => new Promise<boolean>((resolve) => {
     Alert.alert(t('partner.locationPermissionTitle'), t('partner.locationPermissionBody'), [
