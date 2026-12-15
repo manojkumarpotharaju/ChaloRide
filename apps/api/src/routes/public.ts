@@ -5,7 +5,8 @@ import { db, tx } from '../db';
 import { env } from '../env';
 import { bad, forbidden, notFound, tooMany, unauthorized } from '../lib/errors';
 import { sha256 } from '../lib/crypto';
-import { body, clientIp, limit } from '../lib/http';
+import { body, clientIp } from '../lib/http';
+import { rateLimit } from '../lib/rate-limit';
 import { audit } from '../services/common';
 import { allFlags, allSettings } from '../services/config';
 
@@ -32,7 +33,7 @@ publicRoutes.get('/config', async (c) => {
 
 /* 10.3 public live tracking. No login, no phone numbers, expiring token. */
 publicRoutes.get('/track/:token', async (c) => {
-  if (!limit(`track:${clientIp(c)}`, 60, 60_000)) throw tooMany();
+  if (!(await rateLimit(`track:${clientIp(c)}`, 60, 60_000))) throw tooMany();
   const token = c.req.param('token');
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw notFound('Link');
   const [l] = await db()`select * from share_links where token_hash = ${sha256(token)}`;
@@ -77,7 +78,7 @@ publicRoutes.get('/track/:token', async (c) => {
 /* Website: request a beta invite */
 publicRoutes.post('/invite-request', async (c) => {
   if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Invite requests are disabled in synthetic-only testing.');
-  if (!limit(`invite:${clientIp(c)}`, 5, 3_600_000)) throw tooMany();
+  if (!(await rateLimit(`invite:${clientIp(c)}`, 5, 3_600_000))) throw tooMany();
   const b = await body(c, InviteRequest);
   const phone = normalizeIndianPhone(b.phone);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
@@ -88,7 +89,7 @@ publicRoutes.post('/invite-request', async (c) => {
 /* Website: account deletion request (10.5). Verified by support before processing. */
 publicRoutes.post('/deletion-request', async (c) => {
   if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Deletion requests are disabled in synthetic-only testing.');
-  if (!limit(`del:${clientIp(c)}`, 5, 3_600_000)) throw tooMany();
+  if (!(await rateLimit(`del:${clientIp(c)}`, 5, 3_600_000))) throw tooMany();
   const b = await body(c, DeletionRequest);
   const phone = normalizeIndianPhone(b.phone);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
@@ -126,6 +127,7 @@ export async function runDailyJobs() {
       await audit(t, { actorType: 'system', action: 'account.deleted', entity: 'user', entityId: uid });
     }
     await t`delete from otp_challenges where created_at < now() - interval '2 days'`;
+    if (!env().SYNTHETIC_DATA_ONLY) await t`delete from rate_limits where reset_at < now()`;
     await t`delete from ride_quotes where expires_at < now() - interval '1 hour'`;
     await t`delete from ride_location_samples where recorded_at < now() - interval '90 days'
             and ride_id not in (select ride_id from sos_events where ride_id is not null) and ride_id not in (select ride_id from support_tickets where ride_id is not null)`;

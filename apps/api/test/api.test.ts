@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allowedPairs, bookingMachine, rideMachine, tripMachine } from '@chaloride/core';
+import { createApp } from '../src/app';
 import { closeDb, db } from '../src/db';
 import { runDailyJobs } from '../src/routes/public';
 import { clearConfigCache } from '../src/services/config';
 import { env, setEnvForTests, setRuntimeEnvVars } from '../src/env';
 import { hashPassword, verifyPassword } from '../src/lib/crypto';
+import { sharedLimit } from '../src/lib/rate-limit';
 import { mockOutbox } from '../src/ports';
 import { SYNTHETIC_PHONE_ID, SYNTHETIC_PHONE_INPUT } from '@chaloride/shared';
 import { adminLogin, AMEERPET, approvedPartner, call, goOnline, HITEC, login, nextPhone, setSetting } from './helpers';
@@ -48,6 +50,64 @@ describe('database guarantees', () => {
       await t`insert into ledger_entries (journal_id, account_id, debit_paise) values (${j!.id}, ${a!.id}, 100)`;
     })).rejects.toThrow(/UNBALANCED/);
     await expect(db()`update audit_log set action = 'x'`).rejects.toThrow(/APPEND_ONLY/);
+  });
+});
+
+describe('shared rate limits', () => {
+  it('enforces concurrent requests atomically and resets an expired window', async () => {
+    const key = 'test:concurrent-limit';
+    const results = await Promise.all(Array.from({ length: 20 }, () => sharedLimit(key, 10, 60_000)));
+    expect(results.filter(Boolean)).toHaveLength(10);
+    await db()`update rate_limits set reset_at = now() - interval '1 second' where key = ${key}`;
+    expect(await sharedLimit(key, 10, 60_000)).toBe(true);
+  });
+
+  it('shares admin and public limits across API instances', async () => {
+    const ip = '192.0.2.77';
+    const adminKey = `admin-login:${ip}`;
+    const trackKey = `track:${ip}`;
+    await db()`insert into rate_limits (key, n, reset_at) values
+      (${adminKey}, 9, now() + interval '15 minutes'),
+      (${trackKey}, 59, now() + interval '1 minute')`;
+    const first = createApp();
+    const second = createApp();
+    const login = { email: 'nobody@test.local', password: 'not-a-real-password', totp: '123456' };
+    const adminRequest = (app: ReturnType<typeof createApp>) => app.request('/v1/auth/admin/login', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(login),
+    });
+    expect((await adminRequest(first)).status).toBe(401);
+    expect((await adminRequest(second)).status).toBe(429);
+    const trackRequest = (app: ReturnType<typeof createApp>) => app.request('/v1/public/track/invalid', { headers: { 'x-forwarded-for': ip } });
+    expect((await trackRequest(first)).status).toBe(404);
+    expect((await trackRequest(second)).status).toBe(429);
+  });
+
+  it('keeps synthetic-only limits independent of the shared table', async () => {
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    const ip = '192.0.2.78';
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const app = createApp();
+      const request = () => app.request('/v1/auth/admin/login', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({ email: 'nobody@test.local', password: 'not-a-real-password', totp: '123456' }),
+      });
+      for (let i = 0; i < 10; i++) expect((await request()).status).toBe(401);
+      expect((await request()).status).toBe(429);
+      const rows = await db()`select key from rate_limits where key = ${`admin-login:${ip}`}`;
+      expect(rows).toHaveLength(0);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('removes expired counters without deleting active windows', async () => {
+    await db()`insert into rate_limits (key, n, reset_at) values
+      ('test:expired-limit', 1, now() - interval '1 second'),
+      ('test:active-limit', 1, now() + interval '1 hour')`;
+    await runDailyJobs();
+    const rows = await db()`select key from rate_limits where key in ('test:expired-limit', 'test:active-limit')`;
+    expect(rows.map((row) => row.key)).toEqual(['test:active-limit']);
   });
 });
 

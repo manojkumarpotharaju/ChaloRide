@@ -1,8 +1,9 @@
 import { db } from '../db';
+import { env } from '../env';
+import { limit } from './http';
 
 /**
- * Fixed-window counter stored in Postgres, so the limit holds across server instances
- * (the in-memory `limit()` in http.ts only counts per instance). Returns true while under `max`.
+ * Fixed-window counter stored in Postgres, so the limit holds across server instances.
  */
 export async function sharedLimit(key: string, max: number, windowMs: number): Promise<boolean> {
   const [row] = await db()`
@@ -12,4 +13,9 @@ export async function sharedLimit(key: string, max: number, windowMs: number): P
       reset_at = case when rate_limits.reset_at < now() then excluded.reset_at else rate_limits.reset_at end
     returning n`;
   return (row!.n as number) <= max;
+}
+
+export async function rateLimit(key: string, max: number, windowMs: number): Promise<boolean> {
+  if (env().SYNTHETIC_DATA_ONLY) return limit(key, max, windowMs);
+  return sharedLimit(key, max, windowMs);
 }

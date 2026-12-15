@@ -6,9 +6,9 @@ import { db, tx } from '../db';
 import { env } from '../env';
 import { AppError, bad, conflict, forbidden, tooMany, unauthorized } from '../lib/errors';
 import { humanCode, openString, otpHash, randomDigits, sha256, verifyPassword, verifyTotp } from '../lib/crypto';
-import { body, clientIp, limit } from '../lib/http';
+import { body, clientIp } from '../lib/http';
 import { normalizePhoneForMode } from '../lib/phone';
-import { sharedLimit } from '../lib/rate-limit';
+import { rateLimit, sharedLimit } from '../lib/rate-limit';
 import { emailSender, otpSender } from '../ports';
 import { audit } from '../services/common';
 import { signAdminToken, signUserToken, type AppVars } from '../services/auth';
@@ -21,7 +21,7 @@ authRoutes.post('/otp/start', async (c) => {
   const { phone: raw, app } = await body(c, OtpStart);
   const phone = normalizePhoneForMode(raw);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
-  if (env().NODE_ENV !== 'test' && !limit(`otp-ip:${clientIp(c)}`, 20, 3_600_000)) throw tooMany();
+  if (env().NODE_ENV !== 'test' && !(await rateLimit(`otp-ip:${clientIp(c)}`, 20, 3_600_000))) throw tooMany();
   const [recent] = await db()`select count(*)::int n from otp_challenges where phone = ${phone} and created_at > now() - interval '1 hour'`;
   if ((recent!.n as number) >= 5) throw tooMany('Too many codes requested. Try again in an hour.');
 
@@ -156,7 +156,7 @@ authRoutes.post('/logout', async (c) => {
 /* ---------------- Admin login: email + password + authenticator code ---------------- */
 authRoutes.post('/admin/login', async (c) => {
   const { email, password, totp } = await body(c, AdminLogin);
-  if (!limit(`admin-login:${clientIp(c)}`, 10, 900_000)) throw tooMany();
+  if (!(await rateLimit(`admin-login:${clientIp(c)}`, 10, 900_000))) throw tooMany();
   const [a] = await db()`select * from admin_users where lower(email) = lower(${email})`;
   const ok = a && a.status === 'active' && verifyPassword(password, a.password_hash as string) && verifyTotp(openString(a.totp_secret_enc as string), totp);
   if (!ok) {
