@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ApiError } from '@chaloride/shared';
+import { ApiError, translate } from '@chaloride/shared';
 import { api } from '@/lib/api';
 
 export function InviteForm({ role = 'passenger' }: { role?: 'passenger' | 'partner' }) {
@@ -10,6 +10,8 @@ export function InviteForm({ role = 'passenger' }: { role?: 'passenger' | 'partn
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [err, setErr] = useState<string | null>(null);
+  if (process.env.NEXT_PUBLIC_SYNTHETIC_DATA_ONLY === 'true')
+    return <p className="card bg-warning-container text-on-warning-container">{translate('en', 'deployment.publicRequestsDisabled')}</p>;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setState('busy'); setErr(null);
     try { await api.post('/public/invite-request', { name, phone, roleWanted, note: note || undefined }); setState('done'); }

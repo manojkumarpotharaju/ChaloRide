@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { normalizeIndianPhone, validateRateCard, FareRuleError } from '@chaloride/core';
+import { validateRateCard, FareRuleError } from '@chaloride/core';
 import {
   AdminInvite, AdminNote, CouponInput, CreateAdmin, ManualPayout, PricingUpdate, REQUIRED_DOCS, ReviewDocument, ROLE_PERMISSIONS,
   SettingsUpdate, SosAdminAction, TicketReply, TicketUpdate, type PartnerType,
@@ -9,6 +9,8 @@ import { db, tx } from '../db';
 import { bad, conflict, notFound } from '../lib/errors';
 import { hashPassword, newTotpSecret, openFile, sealString } from '../lib/crypto';
 import { body, query, uuidParam } from '../lib/http';
+import { normalizePhoneForMode } from '../lib/phone';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { storage } from '../ports';
 import { perm, requireAdmin, type AppVars } from '../services/auth';
 import { audit, notifyKey } from '../services/common';
@@ -295,6 +297,7 @@ adminRoutes.put('/settings', perm('settings.edit'), async (c) => {
 
 adminRoutes.post('/surge-zones', perm('pricing.edit'), async (c) => {
   const b = await body(c, z.object({ cityId: z.string().uuid(), name: z.string().min(2).max(60), lat: z.number(), lng: z.number(), radiusM: z.number().int().min(200).max(20000), multiplierX100: z.number().int().min(10).max(500), hours: z.number().int().min(1).max(72) }));
+  requireFixtureLocations(b);
   const [city] = await db()`select state_code from cities where id = ${b.cityId}`;
   if (!city) throw notFound('City');
   const lim = await stateLimits(city.state_code as string);
@@ -320,7 +323,7 @@ adminRoutes.get('/invites', perm('invites.manage'), async (c) => {
 });
 adminRoutes.post('/invites', perm('invites.manage'), async (c) => {
   const b = await body(c, AdminInvite);
-  const phone = normalizeIndianPhone(b.phone);
+  const phone = normalizePhoneForMode(b.phone);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid Indian mobile number');
   await db()`insert into beta_invites (phone, name, note, invited_by) values (${phone}, ${b.name ?? null}, ${b.note ?? null}, ${c.get('admin').id})
              on conflict (phone) do update set name = excluded.name, note = excluded.note`;
@@ -329,7 +332,7 @@ adminRoutes.post('/invites', perm('invites.manage'), async (c) => {
   return c.json({ ok: true, phone });
 });
 adminRoutes.delete('/invites/:phone', perm('invites.manage'), async (c) => {
-  const phone = normalizeIndianPhone(c.req.param('phone'));
+  const phone = normalizePhoneForMode(c.req.param('phone'));
   if (!phone) throw bad('PHONE_INVALID');
   await db()`delete from beta_invites where phone = ${phone}`;
   await audit(db(), { ...actor(c), action: 'invite.removed', entity: 'beta_invite', entityId: phone });

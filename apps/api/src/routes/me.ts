@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
-import { normalizeIndianPhone } from '@chaloride/core';
 import { ApplyReferral, Consent, PushToken, TrustedContact, UpdateMe } from '@chaloride/shared';
 import { z } from 'zod';
 import { db, tx } from '../db';
 import { bad, conflict, notFound } from '../lib/errors';
 import { body, query, uuidParam } from '../lib/http';
+import { normalizePhoneForMode } from '../lib/phone';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { maps } from '../ports/maps';
 import { requireUser, type AppVars } from '../services/auth';
 import { audit } from '../services/common';
@@ -61,7 +62,7 @@ meRoutes.get('/contacts', async (c) => {
 });
 meRoutes.post('/contacts', async (c) => {
   const b = await body(c, TrustedContact);
-  const phone = normalizeIndianPhone(b.phone);
+  const phone = normalizePhoneForMode(b.phone);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid Indian mobile number');
   const uid = c.get('user').id;
   const [n] = await db()`select count(*)::int n from trusted_contacts where user_id = ${uid}`;
@@ -71,7 +72,7 @@ meRoutes.post('/contacts', async (c) => {
 });
 meRoutes.put('/contacts/:id', async (c) => {
   const b = await body(c, TrustedContact);
-  const phone = normalizeIndianPhone(b.phone);
+  const phone = normalizePhoneForMode(b.phone);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid Indian mobile number');
   const r = await db()`update trusted_contacts set name = ${b.name}, phone = ${phone}, relation = ${b.relation ?? null}, mode = ${b.mode} where id = ${uuidParam(c)} and user_id = ${c.get('user').id} returning id`;
   if (!r.length) throw notFound('Contact');
@@ -127,11 +128,13 @@ meRoutes.post('/referral', async (c) => {
 /* places (autocomplete / reverse geocode) via the maps port */
 meRoutes.get('/places/search', async (c) => {
   const q = query(c, z.object({ q: z.string().min(2).max(100), lat: z.coerce.number().optional(), lng: z.coerce.number().optional() }));
+  if (q.lat !== undefined && q.lng !== undefined) requireFixtureLocations({ lat: q.lat, lng: q.lng });
   const items = await maps().search(q.q, q.lat !== undefined && q.lng !== undefined ? { lat: q.lat, lng: q.lng } : undefined);
   return c.json({ items });
 });
 meRoutes.get('/places/reverse', async (c) => {
   const q = query(c, z.object({ lat: z.coerce.number(), lng: z.coerce.number() }));
+  requireFixtureLocations(q);
   return c.json({ place: await maps().reverse(q) });
 });
 

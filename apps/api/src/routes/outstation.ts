@@ -5,6 +5,7 @@ import { db, pointWkt, tx, type Tx } from '../db';
 import { AppError, bad, conflict, forbidden, notFound, tooMany } from '../lib/errors';
 import { humanCode, randomDigits } from '../lib/crypto';
 import { body, query, uuidParam } from '../lib/http';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { maps } from '../ports/maps';
 import { requirePartner, requireUser, type AppVars } from '../services/auth';
 import { cityForPoint, flag, outstationLimits, setting } from '../services/config';
@@ -58,6 +59,7 @@ async function expireRequests(tripId?: string) {
 /* ---------------- Partner: publish (9.1) ---------------- */
 outstationRoutes.post('/trips', requirePartner, async (c) => {
   const b = await body(c, PublishTrip);
+  requireFixtureLocations(...b.stops);
   const uid = c.get('user').id;
   const [p] = await db()`select p.partner_type, p.status, p.kyc_gender, v.id vehicle_id, v.vehicle_class, v.seats from partners p
                           join vehicles v on v.partner_id = p.user_id and v.is_active where p.user_id = ${uid} order by v.created_at desc limit 1`;
@@ -111,6 +113,7 @@ outstationRoutes.post('/trips', requirePartner, async (c) => {
 /** Price preview for the publish form: "Allowed max: ₹X". */
 outstationRoutes.post('/trips/price-preview', requirePartner, async (c) => {
   const b = await body(c, PublishTrip.pick({ stops: true, seats: true, tollsPaise: true }));
+  requireFixtureLocations(...b.stops);
   const uid = c.get('user').id;
   const [p] = await db()`select p.partner_type, v.vehicle_class from partners p join vehicles v on v.partner_id = p.user_id and v.is_active where p.user_id = ${uid} limit 1`;
   if (!p) throw forbidden('Add your vehicle first');
@@ -125,6 +128,7 @@ outstationRoutes.post('/trips/price-preview', requirePartner, async (c) => {
 /* ---------------- Passenger: search (5.1 / 5.2) ---------------- */
 outstationRoutes.get('/search', async (c) => {
   const q = query(c, SearchTrips);
+  requireFixtureLocations({ lat: q.fromLat, lng: q.fromLng }, { lat: q.toLat, lng: q.toLng });
   const uid = c.get('user').id;
   await expireRequests();
   const [me] = await db()`select gender from users where id = ${uid}`;

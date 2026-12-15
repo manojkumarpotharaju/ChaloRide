@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
-import { makeOtp, normalizeIndianPhone, safeEqual } from '@chaloride/core';
+import { makeOtp, safeEqual } from '@chaloride/core';
 import { AdminLogin, OtpStart, OtpVerify } from '@chaloride/shared';
 import { db, tx } from '../db';
 import { env } from '../env';
 import { AppError, bad, forbidden, tooMany, unauthorized } from '../lib/errors';
 import { humanCode, openString, randomDigits, sha256, verifyPassword, verifyTotp } from '../lib/crypto';
 import { body, clientIp, limit } from '../lib/http';
+import { normalizePhoneForMode } from '../lib/phone';
 import { otpSender } from '../ports';
 import { audit } from '../services/common';
 import { signAdminToken, signUserToken, type AppVars } from '../services/auth';
@@ -15,13 +16,13 @@ export const authRoutes = new Hono<{ Variables: AppVars }>();
 
 authRoutes.post('/otp/start', async (c) => {
   const { phone: raw, app } = await body(c, OtpStart);
-  const phone = normalizeIndianPhone(raw);
+  const phone = normalizePhoneForMode(raw);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
   if (env().NODE_ENV !== 'test' && !limit(`otp-ip:${clientIp(c)}`, 20, 3_600_000)) throw tooMany();
   const [recent] = await db()`select count(*)::int n from otp_challenges where phone = ${phone} and created_at > now() - interval '1 hour'`;
   if ((recent!.n as number) >= 5) throw tooMany('Too many codes requested. Try again in an hour.');
 
-  if (await flag('beta_invite_only')) {
+  if (env().SYNTHETIC_DATA_ONLY || await flag('beta_invite_only')) {
     const [inv] = await db()`select 1 from beta_invites where phone = ${phone}`;
     const [existing] = await db()`select 1 from users where phone = ${phone} and status <> 'deleted'`;
     if (!inv && !existing) throw new AppError(403, 'NOT_INVITED', 'ChaloRide is in closed beta. Ask the team for an invite, or request one on our website.');

@@ -1,13 +1,13 @@
 # ChaloRide — closed beta
 
 Ride-hailing (auto, mini, sedan; bike and pools behind switches) and intercity seat sharing for Hyderabad.
-This build is set up for a **free, invite-only beta** with friends, family and a few drivers.
+This build is for **fictional-data testing only**. It is not ready for real riders or drivers.
 
 | What | Where | Status |
 |---|---|---|
 | Passenger app (Expo, Android + iOS) | `apps/mobile-user` | Built: login, booking, live ride, PIN, SOS, share, chat, outstation, offers, support |
 | Partner app (Expo) | `apps/mobile-partner` | Built: onboarding + KYC upload, online/offers, PIN start, trip, outstation publish + checklist, earnings |
-| API (Hono on Vercel / Node) | `apps/api` | Built + 23 integration tests |
+| API (Hono on Node locally; Cloudflare Worker for synthetic testing) | `apps/api` | Built + 23 integration tests |
 | Admin panel (Next.js) | `apps/admin` | Built: invites, KYC review, users, rides, pricing, SOS console, support/feedback, offers, finance, audit, admins |
 | Website (Next.js) | `apps/web` | Built: landing + invite form, drive with us, live trip tracking, policies (placeholders), account deletion |
 | Domain logic | `packages/core` | Fares, state machines, seat segments, coupons — 32 unit tests |
@@ -15,7 +15,7 @@ This build is set up for a **free, invite-only beta** with friends, family and a
 | Mobile kit | `packages/app-kit` | Components, keyless map, shared screens |
 | Database | `supabase/migrations` | Postgres + PostGIS, RLS on every table, seat locking, state guards, ledger |
 
-**Beta choices (all free):** 0 % platform fee · passengers pay drivers directly (cash/UPI) · login codes shown on screen for invited numbers (no SMS bill) · maps from OpenStreetMap (no API key) · live updates by polling (no realtime bill) · matching inside Postgres (no Redis bill). Every one of these sits behind an interface so the paid version can be switched on later. Details: [`docs/BETA.md`](docs/BETA.md). Remaining work in small steps for Copilot: [`docs/COPILOT_TASKS.md`](docs/COPILOT_TASKS.md).
+**Test choices:** direct payment · test login codes displayed on screen · fixture maps or public OpenStreetMap services · polling · PostGIS matching. The displayed code does not verify phone ownership. Do not enter real phone numbers, KYC documents, contacts or locations. Details: [`docs/BETA.md`](docs/BETA.md). Remaining work: [`docs/COPILOT_TASKS.md`](docs/COPILOT_TASKS.md).
 
 ---
 
@@ -36,7 +36,7 @@ pnpm db:up            # starts Postgres + PostGIS on localhost:5432
 ```
 Use `DATABASE_URL=postgres://postgres:postgres@localhost:5432/chaloride`.
 
-**B. Supabase (free; needed anyway when friends test)**
+**B. Separate synthetic-only Supabase project**
 1. supabase.com → New project → region **Mumbai (ap-south-1)**.
 2. Database → Extensions → enable **postgis**.
 3. Project Settings → Database → Connection string → **Session pooler** (port 5432). Use that as `DATABASE_URL`.
@@ -75,30 +75,56 @@ For admin and web, create `.env.local` with `NEXT_PUBLIC_API_URL=http://localhos
    ```
 3. `pnpm dev:user` (or `pnpm dev:partner`) → scan the QR code with Expo Go (phone on the same Wi-Fi).
    Not on the same network? `cd apps/mobile-user && npx expo start --tunnel`.
-4. Before logging in, add your number in **Admin → Beta invites**. The 6-digit code appears on the screen (beta mode).
+4. Configure synthetic-only mode as described in §2. Add the synthetic ID in **Admin → Beta invites**; the 6-digit test code appears on screen. Never enter a real number.
 
-### Test a full ride alone
-1. Admin → **Pricing**: check the starting rates (they are only placeholders chosen for the beta) → Save.
-2. Book a ride in the passenger app near the map centre.
-3. In a new terminal: `pnpm sim:drivers --count 3 --api http://localhost:8787 --lat <your lat> --lng <your lng>`.
-   Simulated drivers accept, drive to you, start with your PIN, drive to the drop and complete. (Dev only.)
-
-Or use a second phone with the partner app: sign up as a partner, upload photos, then approve the documents in **Admin → KYC review**, go online, and accept your own ride.
+### Test a full ride
+The API ride lifecycle is covered by integration tests. An interactive synthetic ride is not yet available: synthetic mode has one login identity and blocks KYC uploads. Do not upload real documents or use real GPS coordinates to work around this limitation.
 
 ---
 
-## 2. Put it online for friends (free)
+## 2. Synthetic-data test deployment (Cloudflare Free)
 
-| Piece | Free host | How |
-|---|---|---|
-| Database + document storage | Supabase free | As in 1B. Free projects pause after a week without use — open the dashboard to resume. |
-| API | Vercel Hobby | New Project → import repo → **Root Directory `apps/api`** → Framework "Other" (build uses `vercel.json`). Add every variable from `apps/api/.env` and set `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PUBLIC_WEB_URL`, `CORS_ORIGINS` (your admin + web URLs). Settings → Functions → Region **Mumbai (bom1)**. |
-| Admin | Vercel Hobby | New Project → Root `apps/admin` → env `NEXT_PUBLIC_API_URL=https://<api>.vercel.app` |
-| Website | Vercel Hobby | New Project → Root `apps/web` → env `NEXT_PUBLIC_API_URL=…` |
-| Android app for testers | EAS Build free tier | `cd apps/mobile-user && npx eas-cli build -p android --profile preview` → share the APK link on WhatsApp. Same for the partner app. Set `EXPO_PUBLIC_API_URL` to the Vercel API URL in `eas.json` env or EAS environment variables. |
-| iPhone testers | Expo Go via `--tunnel` while your computer runs, or TestFlight later (needs Apple Developer, $99/yr) | |
+This deployment is **only for fictional test data**. Cloudflare Workers execute on a global network and do not guarantee India-only processing. Never use this setup for real tester accounts, phone numbers, KYC documents, contacts, or personal location data. Use a new Supabase project containing no real records; do not point this deployment at an existing beta or production database. Cloudflare Workers Free allows 10 ms CPU per request and Hyperdrive Free allows 100,000 database queries/day; requests beyond free limits fail rather than becoming paid.
 
-Vercel Hobby is for non-commercial use; that fits a free closed beta. Move to Pro before charging anyone.
+The test deployment uses a lower-cost password hash so admin login can fit the 10 ms Workers CPU limit. `SYNTHETIC_DATA_ONLY=true` is required both when creating the test admin and on the API Worker. Test hashes are rejected when this flag is off; never reuse them or this database for real accounts.
+
+### Prepare the synthetic database
+
+1. Create a separate Supabase project in **Mumbai (`ap-south-1`)**, enable PostGIS, and create a private `kyc` bucket. Use only fabricated data.
+2. Copy `.env.example` to `apps/api/.env`. Set the new project's session-pooler `DATABASE_URL`, generate the four API keys as in §1, and set `SYNTHETIC_DATA_ONLY=true`.
+3. Run `pnpm db:migrate` and create a fictional admin using an `example.invalid` email and a strong test password:
+
+   ```powershell
+   pnpm admin:create --email synthetic-admin@example.invalid --name "Test Admin" --password "a long synthetic-only password"
+   ```
+
+   Save the printed TOTP secret only in your authenticator. The generated test password hash is valid only while synthetic-only mode is enabled.
+
+### Deploy API, admin, and website
+
+1. Install Wrangler through the workspace (`pnpm install`) and log in using `pnpm --filter @chaloride/api exec wrangler login`.
+2. Create a Cloudflare Hyperdrive configuration pointing to the **synthetic Supabase project**. Enter the connection string in Cloudflare's dashboard, not in chat or source control. Copy its ID into `apps/api/wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`.
+3. Set API secrets without committing them:
+
+   ```powershell
+   cd apps/api
+   pnpm exec wrangler secret put AUTH_JWT_SECRET
+   pnpm exec wrangler secret put KYC_MASTER_KEY
+   pnpm exec wrangler secret put PII_HASH_KEY
+   pnpm exec wrangler secret put CRON_SECRET
+   pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+   Set `SUPABASE_URL` in `apps/api/wrangler.jsonc`. Keep `SYNTHETIC_DATA_ONLY=true`, `MAPS_PROVIDER=fixture`, `OTP_PROVIDER=beta_screen`, and `PUSH_PROVIDER=mock`.
+4. Deploy the API: `pnpm --filter @chaloride/api deploy:cloudflare`. Copy its `workers.dev` URL.
+5. In both `apps/web/.env.local` and `apps/admin/.env.local`, set `NEXT_PUBLIC_API_URL` to that API URL and `NEXT_PUBLIC_SYNTHETIC_DATA_ONLY=true`. Deploy each app with `pnpm --filter web deploy:cloudflare` and `pnpm --filter admin deploy:cloudflare`.
+6. Put the exact admin and web `workers.dev` origins in the API Worker's `CORS_ORIGINS`, set `PUBLIC_WEB_URL` to the web URL, then redeploy the API.
+7. Check `https://<api-worker>.workers.dev/health`. Use only fixture places and simulated locations; do not grant/use device GPS. The website warning is shown and invite/deletion intake forms are disabled in this mode.
+
+For a synthetic mobile build, set `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SYNTHETIC_DATA_ONLY=true` in both mobile apps. The login ID is `0000000000`, stored only as `synthetic:test-user`; add it under Admin → Beta invites. The API rejects real phone numbers in this mode, even if the invite-only setting is disabled.
+Synthetic mobile builds use the Ameerpet fixture instead of device GPS and skip push registration/background GPS tracking. Document uploads are disabled in the partner UI and API, so partner KYC onboarding cannot be completed in this mode. Coordinate-bearing API routes accept only exact fixture coordinates. Incoming requests and free text can still contain personal data; do not expose the API publicly until this exposure is resolved and Worker runtime verification succeeds.
+
+Do not distribute these URLs or APKs to real testers. A separate India-resident hosting decision is required before real-user beta data is collected. Creating accounts and resources in Cloudflare or Supabase is left to you; no account or billing settings are changed by these instructions.
 
 ---
 
@@ -109,8 +135,7 @@ pnpm typecheck      # all packages and apps
 pnpm check:sample-data   # fails if sample data from the designs sneaks into code
 pnpm check:i18n          # en / te / hi have the same keys
 ```
-API tests create and drop a database named `chaloride_test`, e.g.:
-`TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/chaloride_test pnpm test`
+API tests create a uniquely named temporary database and remove only that database afterward. Set `TEST_DATABASE_URL` to a Postgres+PostGIS server on which the test role can create databases; the path in the URL is ignored. Never use a production server.
 
 ## 4. Where things are
 - Product + technical spec: `docs/SPEC.md` · Beta changes: `docs/BETA.md` · Next steps: `docs/COPILOT_TASKS.md`

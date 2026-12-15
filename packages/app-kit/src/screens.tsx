@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { normalizeIndianPhone } from '@chaloride/core';
-import { colors, formatDate, formatTime, radius, space, type Lang, type OtpStartRes, type OtpVerifyRes } from '@chaloride/shared';
+import { colors, formatDate, formatTime, radius, space, SYNTHETIC_PHONE_INPUT, type Lang, type OtpStartRes, type OtpVerifyRes } from '@chaloride/shared';
 import { useApp, usePoll } from './context';
 import { DigitBoxes, Option, Stars } from './inputs';
 import { AppBar, Badge, Button, Card, Chip, Empty, ErrorView, errMsg, Icon, Input, Loading, Row, Screen, T } from './ui';
@@ -38,12 +38,13 @@ export function PhoneScreen({ app, onCode, onBack }: { app: 'user' | 'partner'; 
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const valid = !!normalizeIndianPhone(phone);
+  const syntheticOnly = process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true';
+  const valid = syntheticOnly ? phone.trim() === SYNTHETIC_PHONE_INPUT : !!normalizeIndianPhone(phone);
   const send = async () => {
     setBusy(true); setErr(null);
     try {
       const r = await api.post<OtpStartRes>('/auth/otp/start', { phone, app });
-      onCode({ ...r, phone: normalizeIndianPhone(phone)! });
+      onCode({ ...r, phone: syntheticOnly ? SYNTHETIC_PHONE_INPUT : normalizeIndianPhone(phone)! });
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   return (
@@ -56,8 +57,8 @@ export function PhoneScreen({ app, onCode, onBack }: { app: 'user' | 'partner'; 
         </Card>
       ) : null}
       <T v="headlineMd">{app === 'partner' ? t('auth.partnerSubtitle') : t('auth.phoneTitle')}</T>
-      <T color={colors.onSurfaceVariant}>{t('auth.phoneSubtitle')}</T>
-      <Input label={t('auth.phoneLabel')} prefix="+91" keyboardType="phone-pad" maxLength={11} value={phone} onChangeText={setPhone} placeholder="98765 43210" autoFocus error={err} />
+      <T color={colors.onSurfaceVariant}>{syntheticOnly ? t('deployment.syntheticPhoneHint') : t('auth.phoneSubtitle')}</T>
+      <Input label={syntheticOnly ? t('deployment.syntheticPhoneLabel') : t('auth.phoneLabel')} prefix={syntheticOnly ? 'TEST' : '+91'} keyboardType="phone-pad" maxLength={11} value={phone} onChangeText={setPhone} placeholder={syntheticOnly ? SYNTHETIC_PHONE_INPUT : '98765 43210'} autoFocus error={err} />
     </Screen>
   );
 }
@@ -272,6 +273,7 @@ export function EditProfileScreen({ onBack, onSaved, title }: { onBack: () => vo
 
 /* ---------------- device helpers ---------------- */
 export async function currentPosition(): Promise<{ lat: number; lng: number } | null> {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return { lat: 17.4375, lng: 78.4482 };
   const perm = await Location.getForegroundPermissionsAsync();
   if (!perm.granted) {
     const req = await Location.requestForegroundPermissionsAsync();
@@ -285,6 +287,7 @@ export async function currentPosition(): Promise<{ lat: number; lng: number } | 
 
 /** Registers for Expo push. Needs a development/preview build on Android (Expo Go no longer supports remote push on Android). */
 export async function registerPush(api: ReturnType<typeof useApp>['api']): Promise<void> {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return;
   try {
     if (!Device.isDevice) return;
     if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.HIGH });

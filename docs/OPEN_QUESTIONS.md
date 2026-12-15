@@ -8,7 +8,7 @@ Reply format that works: `Q-7: default` · `Q-9: manual only` · `Q-13: verified
 
 | # | Question | Proposed default |
 |---|---|---|
-| Q-1 | Final domain(s)? e.g. `chaloride.in` for the site, `admin.` and `api.` subdomains on Cloudflare. | Use Vercel preview URLs until you buy the domain |
+| Q-1 | Final domain(s)? e.g. `chaloride.in` for the site, `admin.` and `api.` subdomains on Cloudflare. | Use workers.dev URLs for synthetic tests; decide a domain and India-resident host before real-user beta |
 | Q-2 | Production phone OTP: stay on Clerk (needs Clerk Pro + per-SMS fees; Indian DLT rules apply), or move OTP to an Indian provider such as MSG91 behind our `AuthProvider` before launch? | Develop on a Clerk dev instance (free, all features). Decide at M8 with real cost numbers |
 | Q-19 | Screen 1.2 has "Continue with Google". Keep it? A phone number is still required for rides. | Remove for v1 (phone OTP only) |
 | Q-23 | The design system references `components/*.html` sticker sheets that are not in the zip. Can you send them? | Rebuild components from the 60 screens |

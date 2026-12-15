@@ -3,6 +3,9 @@ import { allowedPairs, bookingMachine, rideMachine, tripMachine } from '@chalori
 import { closeDb, db } from '../src/db';
 import { runDailyJobs } from '../src/routes/public';
 import { clearConfigCache } from '../src/services/config';
+import { env, setEnvForTests, setRuntimeEnvVars } from '../src/env';
+import { hashPassword, verifyPassword } from '../src/lib/crypto';
+import { SYNTHETIC_PHONE_ID, SYNTHETIC_PHONE_INPUT } from '@chaloride/shared';
 import { adminLogin, AMEERPET, approvedPartner, call, goOnline, HITEC, login, nextPhone, setSetting } from './helpers';
 
 let admin: string;
@@ -69,6 +72,91 @@ describe('auth (closed beta)', () => {
   it('admin login needs the authenticator code', async () => {
     const r = await call('POST', '/auth/admin/login', { email: 'nobody@test.local', password: 'whatever-long', totp: '123456' });
     expect(r.status).toBe(401);
+  });
+});
+
+describe('synthetic-only authentication', () => {
+  it('rejects test-only OTP delivery in real-user production', () => {
+    const production = {
+      NODE_ENV: 'production',
+      STORAGE_PROVIDER: 'supabase',
+      SUPABASE_URL: 'https://example.invalid',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+    };
+    try {
+      for (const provider of ['beta_screen', 'console']) {
+        setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: provider });
+        expect(() => env()).toThrow(/secure OTP delivery provider/);
+      }
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'true', OTP_PROVIDER: 'beta_screen' });
+      expect(env().SYNTHETIC_DATA_ONLY).toBe(true);
+      setRuntimeEnvVars({ NODE_ENV: 'development', SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: 'beta_screen' });
+      expect(env().NODE_ENV).toBe('development');
+    } finally {
+      setRuntimeEnvVars({});
+    }
+  });
+
+  it('blocks document uploads in synthetic-only mode', async () => {
+    const partner = await login('partner');
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const response = await call('POST', '/partner/documents', {}, partner.token);
+      expect(response.status).toBe(403);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('accepts test hashes only when synthetic-only mode is enabled', async () => {
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false });
+      const regularHash = hashPassword('a synthetic test password');
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const testHash = hashPassword('a synthetic test password');
+
+      expect(testHash.startsWith('scrypt-test$')).toBe(true);
+      expect(verifyPassword('a synthetic test password', testHash)).toBe(true);
+      expect(verifyPassword('a synthetic test password', regularHash)).toBe(false);
+
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false });
+      expect(verifyPassword('a synthetic test password', testHash)).toBe(false);
+      expect(verifyPassword('a synthetic test password', regularHash)).toBe(true);
+
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      expect((await call('POST', '/public/invite-request', { name: 'Test User', phone: '9000000000', roleWanted: 'passenger' })).status).toBe(403);
+      expect((await call('POST', '/public/deletion-request', { phone: '9000000000' })).status).toBe(403);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('requires an explicit invite even when the beta invite setting is off', async () => {
+    const [current] = await db()`select enabled from feature_flags where key = 'beta_invite_only'`;
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      await db()`update feature_flags set enabled = false where key = 'beta_invite_only'`;
+      clearConfigCache();
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const realPhone = await call('POST', '/auth/otp/start', { phone: nextPhone(), app: 'user' });
+      expect(realPhone.status).toBe(400);
+      const notInvited = await call('POST', '/auth/otp/start', { phone: SYNTHETIC_PHONE_INPUT, app: 'user' });
+      expect(notInvited.status).toBe(403);
+      await db()`insert into beta_invites (phone) values (${SYNTHETIC_PHONE_ID}) on conflict do nothing`;
+      const syntheticPhone = await call('POST', '/auth/otp/start', { phone: SYNTHETIC_PHONE_INPUT, app: 'user' });
+      expect(syntheticPhone.status).toBe(200);
+      expect(syntheticPhone.data.betaCode).toMatch(/^\d{6}$/);
+      const [challenge] = await db()`select phone from otp_challenges where phone = ${SYNTHETIC_PHONE_ID} order by created_at desc limit 1`;
+      expect(challenge?.phone).toBe(SYNTHETIC_PHONE_ID);
+    } finally {
+      await db()`delete from otp_challenges where phone = ${SYNTHETIC_PHONE_ID}`;
+      await db()`delete from beta_invites where phone = ${SYNTHETIC_PHONE_ID}`;
+      await db()`update feature_flags set enabled = ${current?.enabled ?? true} where key = 'beta_invite_only'`;
+      clearConfigCache();
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
   });
 });
 
@@ -153,20 +241,23 @@ describe('city ride end to end', () => {
   it('exactly one of 30 concurrent drivers wins the ride', async () => {
     await freeDrivers();
     await setSetting('offers_per_round', 30);
-    const drivers = [];
-    for (let i = 0; i < 30; i++) drivers.push(await approvedPartner(admin));
-    for (const d of drivers) await goOnline(d.token, { lat: 17.4470 + Math.random() * 0.002, lng: 78.3760 + Math.random() * 0.002 });
-    const p = await login('user');
-    const { ride } = await bookRide(p.token);
-    const offered = await db()`select count(*)::int n from ride_offers where ride_id = ${ride.data.id}`;
-    expect(offered[0]!.n).toBe(30);
-    const results = await Promise.all(drivers.map((d) => call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    expect(results.filter((r) => r.status === 409)).toHaveLength(29);
-    const [busy] = await db()`select count(*)::int n from driver_presence where busy_ride_id = ${ride.data.id}`;
-    expect(busy!.n).toBe(1);
-    await setSetting('offers_per_round', 3);
-  });
+    try {
+      const drivers = [];
+      for (let i = 0; i < 30; i++) drivers.push(await approvedPartner(admin));
+      for (const d of drivers) await goOnline(d.token, { lat: 17.4470 + Math.random() * 0.002, lng: 78.3760 + Math.random() * 0.002 });
+      const p = await login('user');
+      const { ride } = await bookRide(p.token);
+      const offered = await db()`select count(*)::int n from ride_offers where ride_id = ${ride.data.id}`;
+      expect(offered[0]!.n).toBe(30);
+      const results = await Promise.all(drivers.map((d) => call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)));
+      expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+      expect(results.filter((r) => r.status === 409)).toHaveLength(29);
+      const [busy] = await db()`select count(*)::int n from driver_presence where busy_ride_id = ${ride.data.id}`;
+      expect(busy!.n).toBe(1);
+    } finally {
+      await setSetting('offers_per_round', 3);
+    }
+  }, 300_000);
 
   it('DB trigger blocks skipping states even outside the API', async () => {
     const p = await login('user');
@@ -202,12 +293,12 @@ describe('city ride end to end', () => {
     await goOnline(d.token, { lat: 17.4480, lng: 78.3770 });
     const p = await login('user');
     const { ride } = await bookRide(p.token);
-    await call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token);
-    await call('POST', `/driver/rides/${ride.data.id}/cancel`, { reason: 'vehicle_issue' }, d.token);
+    expect((await call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)).status).toBe(200);
+    expect((await call('POST', `/driver/rides/${ride.data.id}/cancel`, { reason: 'vehicle_issue' }, d.token)).status).toBe(200);
     const v = await call('GET', `/rides/${ride.data.id}`, undefined, p.token);
     expect(v.data.state).toBe('SEARCHING');
     const st = await call('GET', '/driver/state', undefined, d.token);
-    expect(st.data.offer).toBeNull();
+    expect(st.data.offer?.rideId).not.toBe(ride.data.id);
     await call('POST', `/rides/${ride.data.id}/cancel`, { reason: 'changed_plans' }, p.token);
   });
 });

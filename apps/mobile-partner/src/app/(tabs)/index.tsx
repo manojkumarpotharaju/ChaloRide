@@ -74,9 +74,11 @@ export default function Home() {
           throw offlineError;
         }
       } else {
-        const foreground = await Location.requestForegroundPermissionsAsync();
-        if (!foreground.granted) { Alert.alert(t('errors.location')); return; }
-        if (!(await requestBackgroundLocation())) return;
+        if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY !== 'true') {
+          const foreground = await Location.requestForegroundPermissionsAsync();
+          if (!foreground.granted) { Alert.alert(t('errors.location')); return; }
+          if (!(await requestBackgroundLocation())) return;
+        }
         const p = pos ?? (await currentPosition());
         if (!p) { Alert.alert(t('errors.location')); return; }
         await api.post('/driver/online', p);

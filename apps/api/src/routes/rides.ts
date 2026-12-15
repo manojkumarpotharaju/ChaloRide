@@ -5,6 +5,7 @@ import { db, pointWkt, tx } from '../db';
 import { AppError, bad, conflict, notFound } from '../lib/errors';
 import { humanCode, randomDigits } from '../lib/crypto';
 import { body, uuidParam } from '../lib/http';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { maps } from '../ports/maps';
 import { requireUser, type AppVars } from '../services/auth';
 import { cityForPoint, cityById, flag, rateCards, stateLimits, surgeAt } from '../services/config';
@@ -29,6 +30,7 @@ async function etas(cityId: string, p: { lat: number; lng: number }) {
 /* 2.3 vehicle selection: one route, a quote per enabled vehicle type */
 rideRoutes.post('/quote', async (c) => {
   const b = await body(c, QuoteRequest);
+  requireFixtureLocations(b.pickup, b.drop);
   const uid = c.get('user').id;
   const city = await cityForPoint(b.pickup);
   if (!city) throw new AppError(422, 'OUT_OF_AREA', 'ChaloRide is not available at this pickup yet');

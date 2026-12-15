@@ -13,5 +13,6 @@ Updated at the end of every milestone. "Mock" means the external service is repl
 | Payments | None — pay driver directly; ledger records offer subsidies | Razorpay (T-302) |
 | Telephony | None — chat only | Exotel etc. (T-308) |
 | Realtime | Polling | Supabase Realtime (T-305) |
-| Matching timers | Lazy rounds on poll + Vercel daily cron | QStash (T-306) |
+| Matching timers | Lazy rounds on poll + Cloudflare daily Cron Trigger | QStash (T-306) |
+| Cloud hosting | Cloudflare Workers Free + Hyperdrive, with a separate synthetic-only database | India-resident hosting before any real-user beta |
 | Analytics / errors | Not wired | PostHog / Sentry free tiers (T-210, T-211) |

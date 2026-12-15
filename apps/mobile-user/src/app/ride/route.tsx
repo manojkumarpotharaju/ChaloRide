@@ -9,6 +9,7 @@ import { setDraft, useDraft } from '@/lib/draft';
 export default function RouteScreen() {
   const router = useRouter();
   const { t, api } = useApp();
+  const syntheticOnly = process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true';
   const d = useDraft();
   const [field, setField] = useState<'pickup' | 'drop'>(d.pickup ? 'drop' : 'pickup');
   const [q, setQ] = useState('');
@@ -62,9 +63,9 @@ export default function RouteScreen() {
       ) : (
         <View style={{ flex: 1 }}>
           {field === 'pickup' ? <Row icon="my-location" title={t('search.useCurrent')} onPress={useCurrent} /> : null}
-          <Map style={{ flex: 1 }} markers={markers} fit={markers.length > 1} center={d.pickup} onTap={tapMap} />
+          <Map style={{ flex: 1 }} markers={markers} fit={markers.length > 1} center={d.pickup} onTap={syntheticOnly ? undefined : tapMap} />
           <View style={{ position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: colors.background, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Icon name="touch-app" size={16} /><T v="labelMd">{t('search.pinHint')}</T>
+            <Icon name="touch-app" size={16} /><T v="labelMd">{syntheticOnly ? t('deployment.syntheticLocationHint') : t('search.pinHint')}</T>
           </View>
         </View>
       )}

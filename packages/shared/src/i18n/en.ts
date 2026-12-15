@@ -6,6 +6,14 @@ export const en = {
     seeAll: 'See all', submit: 'Send', optional: 'Optional', required: 'Required', km: '{n} km', min: '{n} min', mins: '{n} mins', seats: '{n} seats', seat: '{n} seat',
     today: 'Today', tomorrow: 'Tomorrow', beta: 'Beta', or: 'OR', comingSoon: 'Coming soon', paid: 'Paid', free: 'Free',
   },
+  deployment: {
+    syntheticOnly: 'Synthetic test environment only. Use fictional names and test data; do not enter real phone numbers, KYC documents, contacts, or personal location data.',
+    publicRequestsDisabled: 'Invite and account-deletion forms are disabled in this synthetic-only test environment.',
+    syntheticPhoneLabel: 'Synthetic test login ID',
+    syntheticPhoneHint: 'Use 0000000000. The API stores it as a synthetic alias, not a phone number.',
+    syntheticUploadsDisabled: 'Document uploads are disabled in synthetic testing.',
+    syntheticLocationHint: 'Search for a fixture location instead of tapping the map.',
+  },
   brand: { tagline: "Hyderabad's city & outstation rides", madeIn: 'Made in Hyderabad', betaBanner: 'Closed beta · thank you for testing ChaloRide' },
   states: {
     offlineTitle: 'You are offline', offlineBody: 'Check your internet connection. We will reconnect automatically.',

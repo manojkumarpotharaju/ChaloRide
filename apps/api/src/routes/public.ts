@@ -3,7 +3,7 @@ import { normalizeIndianPhone } from '@chaloride/core';
 import { brand, DeletionRequest, InviteRequest } from '@chaloride/shared';
 import { db, tx } from '../db';
 import { env } from '../env';
-import { bad, notFound, tooMany, unauthorized } from '../lib/errors';
+import { bad, forbidden, notFound, tooMany, unauthorized } from '../lib/errors';
 import { sha256 } from '../lib/crypto';
 import { body, clientIp, limit } from '../lib/http';
 import { audit } from '../services/common';
@@ -76,6 +76,7 @@ publicRoutes.get('/track/:token', async (c) => {
 
 /* Website: request a beta invite */
 publicRoutes.post('/invite-request', async (c) => {
+  if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Invite requests are disabled in synthetic-only testing.');
   if (!limit(`invite:${clientIp(c)}`, 5, 3_600_000)) throw tooMany();
   const b = await body(c, InviteRequest);
   const phone = normalizeIndianPhone(b.phone);
@@ -86,6 +87,7 @@ publicRoutes.post('/invite-request', async (c) => {
 
 /* Website: account deletion request (10.5). Verified by support before processing. */
 publicRoutes.post('/deletion-request', async (c) => {
+  if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Deletion requests are disabled in synthetic-only testing.');
   if (!limit(`del:${clientIp(c)}`, 5, 3_600_000)) throw tooMany();
   const b = await body(c, DeletionRequest);
   const phone = normalizeIndianPhone(b.phone);

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ApiError } from '@chaloride/shared';
+import { ApiError, translate } from '@chaloride/shared';
 import { api } from '@/lib/api';
 
 /* 10.5 account deletion request (web). The in-app option deletes directly. */
@@ -8,6 +8,14 @@ export default function DeleteAccount() {
   const [phone, setPhone] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  if (process.env.NEXT_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') {
+    return (
+      <main className="mx-auto max-w-xl space-y-4 px-6 py-12">
+        <h1 className="text-3xl font-bold">Delete your ChaloRide account</h1>
+        <p className="card bg-warning-container text-on-warning-container">{translate('en', 'deployment.publicRequestsDisabled')}</p>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto max-w-xl space-y-4 px-6 py-12">
       <h1 className="text-3xl font-bold">Delete your ChaloRide account</h1>

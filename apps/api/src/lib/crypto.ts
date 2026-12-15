@@ -62,15 +62,21 @@ export function humanCode(prefix: string, len = 6) {
 /* ---------- passwords (scrypt) ---------- */
 export function hashPassword(pw: string): string {
   const salt = randomBytes(16);
-  const hash = scryptSync(pw, salt, 64, { N: 16384, r: 8, p: 1 });
-  return `scrypt$${salt.toString('base64')}$${hash.toString('base64')}`;
+  const syntheticOnly = env().SYNTHETIC_DATA_ONLY;
+  // Test hashes stay below Workers Free's CPU cap and are never accepted outside synthetic-only mode.
+  const hash = scryptSync(pw, salt, 64, { N: syntheticOnly ? 128 : 16384, r: 8, p: 1 });
+  return `${syntheticOnly ? 'scrypt-test' : 'scrypt'}$${salt.toString('base64')}$${hash.toString('base64')}`;
 }
 
 export function verifyPassword(pw: string, stored: string): boolean {
   const [alg, saltB64, hashB64] = stored.split('$');
-  if (alg !== 'scrypt' || !saltB64 || !hashB64) return false;
+  const syntheticOnly = env().SYNTHETIC_DATA_ONLY;
+  const cost = alg === 'scrypt' && !syntheticOnly ? 16384
+    : alg === 'scrypt-test' && syntheticOnly ? 128
+      : null;
+  if (cost === null || !saltB64 || !hashB64) return false;
   const expected = Buffer.from(hashB64, 'base64');
-  const got = scryptSync(pw, Buffer.from(saltB64, 'base64'), expected.length, { N: 16384, r: 8, p: 1 });
+  const got = scryptSync(pw, Buffer.from(saltB64, 'base64'), expected.length, { N: cost, r: 8, p: 1 });
   return timingSafeEqual(expected, got);
 }
 

@@ -17,9 +17,11 @@ export function DocUpload({ docType, doc, onUploaded }: { docType: DocType; doc?
   const needsNumber = (NUMBERED_DOCS as readonly string[]).includes(docType);
   const needsExpiry = (EXPIRING_DOCS as readonly string[]).includes(docType);
   const status = doc?.status ?? 'missing';
+  const syntheticOnly = process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true';
   const tone = status === 'verified' ? 'success' : status === 'rejected' || status === 'expired' ? 'danger' : status === 'pending' ? 'accent' : 'neutral';
 
   const pick = async (camera: boolean) => {
+    if (syntheticOnly) { Alert.alert(t('partner.docsTitle'), t('deployment.syntheticUploadsDisabled')); return; }
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
     const res = camera ? await ImagePicker.launchCameraAsync({ quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -46,7 +48,7 @@ export function DocUpload({ docType, doc, onUploaded }: { docType: DocType; doc?
         {doc?.number_masked ? <T v="labelMd" color={colors.onSurfaceVariant}>{doc.number_masked}</T> : null}
         {doc?.rejection_reason && (status === 'rejected') ? <T v="labelMd" color={colors.danger}>{doc.rejection_reason}</T> : null}
       </View>
-      {status !== 'verified' && status !== 'pending' ? <Button small kind={status === 'missing' ? 'primary' : 'outline'} title={status === 'missing' ? t('partner.upload') : t('partner.reupload')} onPress={() => setOpen(true)} />
+      {syntheticOnly ? <T v="labelMd">{t('deployment.syntheticUploadsDisabled')}</T> : status !== 'verified' && status !== 'pending' ? <Button small kind={status === 'missing' ? 'primary' : 'outline'} title={status === 'missing' ? t('partner.upload') : t('partner.reupload')} onPress={() => setOpen(true)} />
         : status === 'verified' && needsExpiry ? <Button small kind="ghost" title={t('partner.reupload')} onPress={() => setOpen(true)} /> : null}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 32, padding: space.page, gap: space.md }}>

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db, pointWkt, tx } from '../db';
 import { AppError, bad, conflict, notFound, tooMany } from '../lib/errors';
 import { body, query, uuidParam } from '../lib/http';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { requirePartner, requireUser, type AppVars } from '../services/auth';
 import { cityForPoint, setting } from '../services/config';
 import { notifyKey } from '../services/common';
@@ -40,6 +41,7 @@ export async function onlineBlockers(driverId: string): Promise<string[]> {
 
 driverRoutes.post('/online', async (c) => {
   const b = await body(c, DriverLocation);
+  requireFixtureLocations(b);
   const uid = c.get('user').id;
   const blockers = await onlineBlockers(uid);
   if (blockers.length) throw new AppError(403, 'CANNOT_GO_ONLINE', 'Fix your documents to go online', blockers);
@@ -65,6 +67,7 @@ driverRoutes.post('/offline', async (c) => {
 
 driverRoutes.post('/location', async (c) => {
   const b = await body(c, DriverLocation);
+  requireFixtureLocations(b);
   const uid = c.get('user').id;
   const [p] = await db()`update driver_presence set location = ${pointWkt(b)}::geography, heading = ${b.heading ?? null}, speed_kmh = ${b.speedKmh ?? null}, updated_at = now()
                           where driver_id = ${uid} returning busy_ride_id, online`;
