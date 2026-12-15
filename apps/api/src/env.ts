@@ -14,6 +14,10 @@ const Env = z.object({
   MAPS_PROVIDER: z.enum(['osm', 'fixture']).default('osm'),
   MAPS_USER_AGENT: z.string().default('ChaloRide-beta/0.1 (closed beta)'),
   OTP_PROVIDER: z.enum(['beta_screen', 'console']).default('beta_screen'),
+  EMAIL_PROVIDER: z.enum(['none', 'console', 'mock', 'gmail']).default('none'),
+  EMAIL_FROM_NAME: z.string().default('ChaloRide'),
+  GMAIL_USER: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
+  GMAIL_APP_PASSWORD: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   STORAGE_PROVIDER: z.enum(['local', 'supabase']).default('local'),
   STORAGE_DIR: z.string().default('./storage'),
   SUPABASE_URL: z.string().url().optional(),
@@ -45,8 +49,12 @@ export function env(): EnvT {
       throw new Error('STORAGE_PROVIDER=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
     if (parsed.data.NODE_ENV === 'production' && parsed.data.STORAGE_PROVIDER === 'local')
       throw new Error('Production cannot use local file storage (Vercel has a read-only file system). Set STORAGE_PROVIDER=supabase');
-    if (parsed.data.NODE_ENV === 'production' && !parsed.data.SYNTHETIC_DATA_ONLY)
-      throw new Error('Real-user production requires a secure OTP delivery provider; the configured OTP providers are for testing only');
+    if (parsed.data.EMAIL_PROVIDER === 'gmail' && (!parsed.data.GMAIL_USER || !parsed.data.GMAIL_APP_PASSWORD))
+      throw new Error('EMAIL_PROVIDER=gmail needs GMAIL_USER and GMAIL_APP_PASSWORD');
+    if (parsed.data.NODE_ENV === 'production' && !parsed.data.SYNTHETIC_DATA_ONLY && parsed.data.EMAIL_PROVIDER !== 'gmail')
+      throw new Error('Real-user production requires email login codes (EMAIL_PROVIDER=gmail); the phone OTP providers are for testing only');
+    if (parsed.data.SYNTHETIC_DATA_ONLY && parsed.data.EMAIL_PROVIDER === 'gmail')
+      throw new Error('Synthetic-only mode must not send email: email addresses are real personal data');
     cached = parsed.data;
   }
   return cached;

@@ -29,6 +29,11 @@ export const en = {
     notInvited: 'ChaloRide is in closed beta. Ask the team for an invite, or request one on our website.',
     partnerTitle: 'Drive with ChaloRide', partnerSubtitle: 'Sign in with your mobile number', partnerPerk: '0% platform fee in the beta: keep 100% of every fare',
     referralLabel: 'Referral code', referralHint: 'Got a code from a friend? Add it here',
+    emailTitle: 'Sign in with email', emailSubtitle: 'We will email you a 6-digit code. Use the mobile number you were invited with.',
+    emailLabel: 'Email address', emailPhoneLabel: 'Mobile number',
+    emailSentTo: 'If {email} matches an invited number, a code is on its way. Check your spam folder too.',
+    emailOtpSubject: 'Your ChaloRide code is {code}',
+    emailOtpBody: 'Your ChaloRide sign-in code is {code}. It expires in {min} minutes.\n\nNever share this code with anyone, including drivers or ChaloRide staff. If you did not ask for it, ignore this email.',
   },
   onboarding: {
     profileTitle: 'Tell us about yourself', profileSubtitle: 'Your name helps the driver find you at pickup', step: '{a} of {b}',

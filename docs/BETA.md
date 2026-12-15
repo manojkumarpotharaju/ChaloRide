@@ -7,7 +7,7 @@ Every substitution below sits behind the same interface the spec defines, so swi
 
 | Brief / SPEC | Beta build | Why | Switch back later |
 |---|---|---|---|
-| Clerk phone OTP | Own phone-OTP + JWT in the API; **code shown on screen** for numbers on the beta invite list | Clerk production SMS needs a paid plan + per-SMS fees; Indian SMS needs DLT registration | `OtpSender` port → MSG91 / Clerk adapter (T-301) |
+| Clerk phone OTP | Own OTP + JWT in the API. Synthetic/dev: **code shown on screen** for invited numbers. Friends-and-family pilot: **code sent by email** (free Gmail sender), mobile number required but not verified (T-216) | Clerk production SMS needs a paid plan + per-SMS fees; Indian SMS needs DLT registration | `OtpSender` port → MSG91 / Clerk adapter (T-301) |
 | Admin login via Clerk + MFA | Email + password (scrypt) + authenticator app (TOTP), invite only | Clerk MFA is paid in production | Keep, or move to Clerk Pro |
 | Supabase Realtime | **Polling** every 3 s on live screens | Free, simple, fine for tens of users | `usePoll` → Realtime channels (T-305) |
 | Upstash Redis + QStash | **PostGIS matching** in Postgres; offer rounds advanced on each poll ("lazy timers"); Cloudflare daily Cron Trigger | No extra service, no command limits | `driver_presence` → Redis GEO; rounds → QStash (T-306) |

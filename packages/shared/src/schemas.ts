@@ -11,6 +11,7 @@ const lang = z.enum(['en', 'te', 'hi']);
 
 /* auth */
 export const OtpStart = z.object({ phone, app: z.enum(['user', 'partner', 'web']) });
+export const EmailOtpStart = z.object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)), phone, app: z.enum(['user', 'partner', 'web']), lang: z.enum(['en', 'te', 'hi']).default('en') });
 export const OtpVerify = z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/), referralCode: z.string().max(16).optional() });
 export const AdminLogin = z.object({ email: z.string().email(), password: z.string().min(8).max(200), totp: z.string().regex(/^\d{6}$/) });
 

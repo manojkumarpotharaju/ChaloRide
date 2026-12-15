@@ -5,6 +5,7 @@ import { runDailyJobs } from '../src/routes/public';
 import { clearConfigCache } from '../src/services/config';
 import { env, setEnvForTests, setRuntimeEnvVars } from '../src/env';
 import { hashPassword, verifyPassword } from '../src/lib/crypto';
+import { mockOutbox } from '../src/ports';
 import { SYNTHETIC_PHONE_ID, SYNTHETIC_PHONE_INPUT } from '@chaloride/shared';
 import { adminLogin, AMEERPET, approvedPartner, call, goOnline, HITEC, login, nextPhone, setSetting } from './helpers';
 
@@ -75,6 +76,108 @@ describe('auth (closed beta)', () => {
   });
 });
 
+describe('email login codes', () => {
+  const lastCode = (to: string) => {
+    const msg = [...mockOutbox].reverse().find((m) => m.to === to);
+    return msg?.text.match(/\b(\d{6})\b/)?.[1];
+  };
+  let seq = 0;
+  const nextEmail = () => `tester${Date.now()}${++seq}@example.com`;
+
+  it('invited number signs up by email; code is single-use and stored only as a keyed hash', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const s = await call('POST', '/auth/email/start', { email: email.toUpperCase(), phone: phone.slice(3), app: 'user' });
+    expect(s.status).toBe(200);
+    expect(s.data.betaCode).toBeNull();
+    const code = lastCode(email)!;
+    expect(code).toMatch(/^\d{6}$/);
+    const [ch] = await db()`select code_hash, email, channel from otp_challenges where id = ${s.data.challengeId}`;
+    expect(ch).toMatchObject({ email, channel: 'email' });
+    expect(ch!.code_hash).not.toContain(code);
+    const wrong = code === '000000' ? '111111' : '000000';
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code: wrong })).status).toBe(400);
+    const ok = await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code });
+    expect(ok.status).toBe(200);
+    expect(ok.data.isNewUser).toBe(true);
+    const me = await call('GET', '/me', undefined, ok.data.token);
+    expect(me.data).toMatchObject({ phone, email });
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code })).status).toBe(400);
+
+    // returning user: same email + phone gets a new code and the same account
+    const again = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+    const back = await call('POST', '/auth/otp/verify', { challengeId: again.data.challengeId, code: lastCode(email)! });
+    expect(back.status).toBe(200);
+    expect(back.data.isNewUser).toBe(false);
+    expect((await call('GET', '/me', undefined, back.data.token)).data.id).toBe(me.data.id);
+  });
+
+  it('gives the same answer and sends nothing for uninvited, mismatched or taken numbers', async () => {
+    const invited = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${invited})`;
+    const first = await call('POST', '/auth/email/start', { email, phone: invited, app: 'user' });
+    await call('POST', '/auth/otp/verify', { challengeId: first.data.challengeId, code: lastCode(email)! });
+    const before = mockOutbox.length;
+
+    const cases = [
+      { email: nextEmail(), phone: nextPhone() }, // not invited
+      { email, phone: nextPhone() }, // registered email, wrong number
+      { email: nextEmail(), phone: invited }, // number already has an account
+    ];
+    for (const c of cases) {
+      const r = await call('POST', '/auth/email/start', { ...c, app: 'user' });
+      expect(r.status).toBe(200);
+      expect(Object.keys(r.data).sort()).toEqual(['betaCode', 'challengeId', 'digits', 'expiresInS']);
+      expect((await call('POST', '/auth/otp/verify', { challengeId: r.data.challengeId, code: '123456' })).status).toBe(400);
+    }
+    expect(mockOutbox.length).toBe(before);
+  });
+
+  it('locks a challenge after 5 wrong codes and limits codes per address', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const s = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+    const code = lastCode(email)!;
+    const wrong = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code: wrong });
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code })).status).toBe(429);
+    for (let i = 0; i < 4; i++) expect((await call('POST', '/auth/email/start', { email, phone, app: 'user' })).status).toBe(200);
+    expect((await call('POST', '/auth/email/start', { email, phone, app: 'user' })).status).toBe(429);
+  });
+
+  it('marks the challenge unusable when the email cannot be sent', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const original = mockOutbox.push;
+    mockOutbox.push = () => { throw new Error('smtp down'); };
+    try {
+      const r = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+      expect(r.status).toBe(502);
+      expect(r.data.error.code).toBe('EMAIL_SEND_FAILED');
+    } finally {
+      mockOutbox.push = original;
+    }
+    const [open] = await db()`select count(*)::int n from otp_challenges where email = ${email} and consumed_at is null`;
+    expect(open!.n).toBe(0);
+  });
+
+  it('is disabled in synthetic-only mode and when no email provider is set', async () => {
+    const previous = { s: env().SYNTHETIC_DATA_ONLY, p: env().EMAIL_PROVIDER };
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      expect((await call('POST', '/auth/email/start', { email: nextEmail(), phone: nextPhone(), app: 'user' })).status).toBe(403);
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false, EMAIL_PROVIDER: 'none' });
+      expect((await call('POST', '/auth/email/start', { email: nextEmail(), phone: nextPhone(), app: 'user' })).status).toBe(503);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous.s, EMAIL_PROVIDER: previous.p });
+    }
+  });
+});
+
 describe('synthetic-only authentication', () => {
   it('rejects test-only OTP delivery in real-user production', () => {
     const production = {
@@ -86,8 +189,14 @@ describe('synthetic-only authentication', () => {
     try {
       for (const provider of ['beta_screen', 'console']) {
         setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: provider });
-        expect(() => env()).toThrow(/secure OTP delivery provider/);
+        expect(() => env()).toThrow(/requires email login codes/);
       }
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', EMAIL_PROVIDER: 'gmail' });
+      expect(() => env()).toThrow(/GMAIL_USER and GMAIL_APP_PASSWORD/);
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', EMAIL_PROVIDER: 'gmail', GMAIL_USER: 'codes@example.com', GMAIL_APP_PASSWORD: 'app-password' });
+      expect(env().EMAIL_PROVIDER).toBe('gmail');
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'true', EMAIL_PROVIDER: 'gmail', GMAIL_USER: 'codes@example.com', GMAIL_APP_PASSWORD: 'app-password' });
+      expect(() => env()).toThrow(/must not send email/);
       setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'true', OTP_PROVIDER: 'beta_screen' });
       expect(env().SYNTHETIC_DATA_ONLY).toBe(true);
       setRuntimeEnvVars({ NODE_ENV: 'development', SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: 'beta_screen' });

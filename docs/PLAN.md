@@ -18,6 +18,8 @@ Status: **Closed-beta build delivered (13 Dec 2026)** — see `docs/BETA.md` for
 
 Test results at delivery: `packages/core` 32/32, `apps/api` 23/23 (real Postgres + PostGIS), typecheck 8/8 packages, both Expo apps bundle for Android, admin and web `next build` succeed.
 
+Email login codes (T-216, branch `t-216-email-otp`, 15 Dec 2026): for the zero-cost friends-and-family pilot, the login code is emailed from a dedicated Gmail account; the mobile number stays required but unverified. Real-user production now requires `EMAIL_PROVIDER=gmail` and refuses the on-screen phone code. Typecheck 8/8 and core tests 32/32 pass; the new API tests have not yet been run against a database.
+
 Current deployment task T-101 targets Cloudflare Workers Free + Hyperdrive for synthetic-data testing only. Cloudflare execution is global and has a 10 ms free CPU limit, so this is not the real-user beta host; see [README §2](../README.md) and [BETA.md](./BETA.md).
 The synthetic mobile login is restricted to `0000000000`, stored in the database as `synthetic:test-user` (migration `0003_synthetic_test_identity.sql`). T-101 remains open until the separate database and Workers are provisioned and deployment is verified.
 The separate Mumbai Supabase synthetic database is provisioned and migrations 0001-0003 have been applied. Local admin authentication, overview, application-table RLS, and synthetic OTP authentication have been smoke-tested. Synthetic mobile builds disable device GPS/push registration and KYC uploads; coordinate-bearing API routes accept only fixture locations. Public deployment remains pending: free-text inputs can still contain personal data, and Worker runtime and device acceptance need verification.

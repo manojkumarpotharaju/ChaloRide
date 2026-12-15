@@ -13,3 +13,4 @@ process.env.MAPS_PROVIDER = 'fixture';
 process.env.PUSH_PROVIDER = 'mock';
 process.env.STORAGE_PROVIDER = 'local';
 process.env.STORAGE_DIR = '/tmp/chaloride-test-storage';
+process.env.EMAIL_PROVIDER = 'mock';

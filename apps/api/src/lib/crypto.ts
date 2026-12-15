@@ -48,6 +48,8 @@ export const openString = (b64: string) => openFile(Buffer.from(b64, 'base64')).
 /** HMAC for document numbers (duplicate detection without storing the number). */
 export const piiHash = (value: string) => createHmac('sha256', env().PII_HASH_KEY).update(value.toUpperCase().replace(/\s/g, '')).digest('hex');
 
+/** Keyed hash of a login code, bound to its challenge id, so a database copy alone cannot recover codes. */
+export const otpHash = (challengeId: string, code: string) => createHmac('sha256', env().PII_HASH_KEY).update(`otp:${challengeId}:${code}`).digest('hex');
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const randomToken = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const randomDigits = (n: number) => randomInt(0, n);

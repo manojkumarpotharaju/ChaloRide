@@ -5,6 +5,7 @@ Updated at the end of every milestone. "Mock" means the external service is repl
 | Port | Beta implementation | Paid / later |
 |---|---|---|
 | OTP delivery | `beta_screen` (code shown in app for invited numbers) or `console` | MSG91 / Clerk (T-301) |
+| Email login codes | `gmail` (dedicated Gmail account + app password, SMTP, free) · `console` (dev) · `mock` (tests) | Paid email service with own domain, or SMS (T-301) |
 | Maps | `osm` (Photon + OSRM) · `fixture` for tests/offline | Google (T-304) |
 | Map display | MapLibre + OpenFreeMap in WebView | react-native-maps + Google (optional) |
 | Storage (KYC) | `local` (dev) · `supabase` (deployed) — files AES-256-GCM encrypted first | — |
