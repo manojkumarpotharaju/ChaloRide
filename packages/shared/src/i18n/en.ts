@@ -6,6 +6,14 @@ export const en = {
     seeAll: 'See all', submit: 'Send', optional: 'Optional', required: 'Required', km: '{n} km', min: '{n} min', mins: '{n} mins', seats: '{n} seats', seat: '{n} seat',
     today: 'Today', tomorrow: 'Tomorrow', beta: 'Beta', or: 'OR', comingSoon: 'Coming soon', paid: 'Paid', free: 'Free',
   },
+  deployment: {
+    syntheticOnly: 'Synthetic test environment only. Use fictional names and test data; do not enter real phone numbers, KYC documents, contacts, or personal location data.',
+    publicRequestsDisabled: 'Invite and account-deletion forms are disabled in this synthetic-only test environment.',
+    syntheticPhoneLabel: 'Synthetic test login ID',
+    syntheticPhoneHint: 'Use 0000000000. The API stores it as a synthetic alias, not a phone number.',
+    syntheticUploadsDisabled: 'Document uploads are disabled in synthetic testing.',
+    syntheticLocationHint: 'Search for a fixture location instead of tapping the map.',
+  },
   brand: { tagline: "Hyderabad's city & outstation rides", madeIn: 'Made in Hyderabad', betaBanner: 'Closed beta · thank you for testing ChaloRide' },
   states: {
     offlineTitle: 'You are offline', offlineBody: 'Check your internet connection. We will reconnect automatically.',
@@ -21,6 +29,11 @@ export const en = {
     notInvited: 'ChaloRide is in closed beta. Ask the team for an invite, or request one on our website.',
     partnerTitle: 'Drive with ChaloRide', partnerSubtitle: 'Sign in with your mobile number', partnerPerk: '0% platform fee in the beta: keep 100% of every fare',
     referralLabel: 'Referral code', referralHint: 'Got a code from a friend? Add it here',
+    emailTitle: 'Sign in with email', emailSubtitle: 'We will email you a 6-digit code. Use the mobile number you were invited with.',
+    emailLabel: 'Email address', emailPhoneLabel: 'Mobile number',
+    emailSentTo: 'If {email} matches an invited number, a code is on its way. Check your spam folder too.',
+    emailOtpSubject: 'Your ChaloRide code is {code}',
+    emailOtpBody: 'Your ChaloRide sign-in code is {code}. It expires in {min} minutes.\n\nNever share this code with anyone, including drivers or ChaloRide staff. If you did not ask for it, ignore this email.',
   },
   onboarding: {
     profileTitle: 'Tell us about yourself', profileSubtitle: 'Your name helps the driver find you at pickup', step: '{a} of {b}',

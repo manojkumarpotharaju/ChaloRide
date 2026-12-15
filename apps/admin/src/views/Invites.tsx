@@ -24,7 +24,7 @@ export function Invites(_: { perms: string[] }) {
           <Field label="Note (e.g. driver, cousin)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <div className="flex items-end"><button className="btn-primary w-full" disabled={phone.replace(/\D/g, '').length < 10} onClick={() => invite(phone, name, note)}>Invite</button></div>
         </div>
-        <p className="mt-2 text-xs text-on-surface-variant">Send them the app link on WhatsApp. While “beta_show_otp” is on, the login code appears on their screen (no SMS cost).</p>
+        <p className="mt-2 text-xs text-on-surface-variant">Send them the app link on WhatsApp. They sign in with their email address and this mobile number; the login code is emailed to them (no SMS cost). In dev/synthetic builds the code appears on screen instead.</p>
       </Card>
       <Card title={`Requests from the website (${q.data.requests.length})`}>
         {q.data.requests.length === 0 ? <Empty text="No new requests" /> : (

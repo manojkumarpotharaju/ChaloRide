@@ -21,6 +21,38 @@ const consoleOtp: OtpSender = {
 };
 export const otpSender = (): OtpSender => (env().OTP_PROVIDER === 'console' ? consoleOtp : betaScreenOtp);
 
+/* ---------------- Email delivery (login codes) ---------------- */
+export interface EmailMessage { to: string; subject: string; text: string }
+export interface EmailSender {
+  send(msg: EmailMessage): Promise<void>;
+}
+/** Messages captured by the `mock` provider (tests only). */
+export const mockOutbox: EmailMessage[] = [];
+const mockEmail: EmailSender = { async send(msg) { mockOutbox.push(msg); } };
+const consoleEmail: EmailSender = {
+  async send(msg) {
+    const [local, domain] = msg.to.split('@');
+    console.info(`[email] to ${local!.slice(0, 2)}***@${domain} | ${msg.subject}\n${msg.text}`);
+  },
+};
+/** Gmail SMTP with an app password (free, ~500 messages/day). Needs a Node host: SMTP is not used on Workers. */
+const gmailEmail: EmailSender = {
+  async send(msg) {
+    const { createTransport } = await import('nodemailer');
+    const e = env();
+    const transport = createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.GMAIL_USER!, pass: e.GMAIL_APP_PASSWORD! } });
+    await transport.sendMail({ from: { name: e.EMAIL_FROM_NAME, address: e.GMAIL_USER! }, to: msg.to, subject: msg.subject, text: msg.text });
+  },
+};
+export const emailSender = (): EmailSender | null => {
+  switch (env().EMAIL_PROVIDER) {
+    case 'gmail': return gmailEmail;
+    case 'console': return consoleEmail;
+    case 'mock': return mockEmail;
+    default: return null;
+  }
+};
+
 /* ---------------- Object storage (KYC files are already encrypted before they get here) ---------------- */
 export interface Storage {
   put(key: string, data: Buffer, mime: string): Promise<void>;

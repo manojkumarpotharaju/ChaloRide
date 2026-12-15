@@ -1,12 +1,15 @@
 import { Hono } from 'hono';
+import { randomUUID } from 'node:crypto';
 import { makeOtp, normalizeIndianPhone, safeEqual } from '@chaloride/core';
-import { AdminLogin, OtpStart, OtpVerify } from '@chaloride/shared';
+import { AdminLogin, EmailOtpStart, OtpStart, OtpVerify, translate } from '@chaloride/shared';
 import { db, tx } from '../db';
 import { env } from '../env';
-import { AppError, bad, forbidden, tooMany, unauthorized } from '../lib/errors';
-import { humanCode, openString, randomDigits, sha256, verifyPassword, verifyTotp } from '../lib/crypto';
-import { body, clientIp, limit } from '../lib/http';
-import { otpSender } from '../ports';
+import { AppError, bad, conflict, forbidden, tooMany, unauthorized } from '../lib/errors';
+import { humanCode, openString, otpHash, randomDigits, sha256, verifyPassword, verifyTotp } from '../lib/crypto';
+import { body, clientIp } from '../lib/http';
+import { normalizePhoneForMode } from '../lib/phone';
+import { rateLimit, sharedLimit } from '../lib/rate-limit';
+import { emailSender, otpSender } from '../ports';
 import { audit } from '../services/common';
 import { signAdminToken, signUserToken, type AppVars } from '../services/auth';
 import { flag, setting } from '../services/config';
@@ -14,14 +17,15 @@ import { flag, setting } from '../services/config';
 export const authRoutes = new Hono<{ Variables: AppVars }>();
 
 authRoutes.post('/otp/start', async (c) => {
+  if (env().NODE_ENV === 'production' && !env().SYNTHETIC_DATA_ONLY) throw forbidden('Sign in with your email address.');
   const { phone: raw, app } = await body(c, OtpStart);
-  const phone = normalizeIndianPhone(raw);
+  const phone = normalizePhoneForMode(raw);
   if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
-  if (env().NODE_ENV !== 'test' && !limit(`otp-ip:${clientIp(c)}`, 20, 3_600_000)) throw tooMany();
+  if (env().NODE_ENV !== 'test' && !(await rateLimit(`otp-ip:${clientIp(c)}`, 20, 3_600_000))) throw tooMany();
   const [recent] = await db()`select count(*)::int n from otp_challenges where phone = ${phone} and created_at > now() - interval '1 hour'`;
   if ((recent!.n as number) >= 5) throw tooMany('Too many codes requested. Try again in an hour.');
 
-  if (await flag('beta_invite_only')) {
+  if (env().SYNTHETIC_DATA_ONLY || await flag('beta_invite_only')) {
     const [inv] = await db()`select 1 from beta_invites where phone = ${phone}`;
     const [existing] = await db()`select 1 from users where phone = ${phone} and status <> 'deleted'`;
     if (!inv && !existing) throw new AppError(403, 'NOT_INVITED', 'ChaloRide is in closed beta. Ask the team for an invite, or request one on our website.');
@@ -35,20 +39,73 @@ authRoutes.post('/otp/start', async (c) => {
   return c.json({ challengeId: ch!.id, expiresInS: 600, digits: 6, betaCode: delivered.screenCode ?? null });
 });
 
+/**
+ * Email login (zero-cost pilot). The phone number stays the required account key; the code goes by email.
+ * A code is sent only when (a) the email belongs to an account with this phone number, or (b) this is a new
+ * sign-up: the number is invited and has no account yet and the email is unused. Every other request gets the
+ * same response with no email sent, so the endpoint does not reveal which emails or numbers are registered.
+ */
+authRoutes.post('/email/start', async (c) => {
+  if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Email login is disabled in synthetic-only testing.');
+  const sender = emailSender();
+  if (!sender) throw new AppError(503, 'EMAIL_LOGIN_UNAVAILABLE', 'Email login is not available right now.');
+  const { email, phone: raw, app, lang } = await body(c, EmailOtpStart);
+  const phone = normalizeIndianPhone(raw);
+  if (!phone) throw bad('PHONE_INVALID', 'Enter a valid 10-digit Indian mobile number');
+  if (!(await sharedLimit(`otp-email-ip:${clientIp(c)}`, 20, 3_600_000))) throw tooMany();
+  const [recent] = await db()`select count(*)::int n from otp_challenges
+    where channel = 'email' and (email = ${email} or phone = ${phone}) and created_at > now() - interval '1 hour'`;
+  if ((recent!.n as number) >= 5) throw tooMany('Too many codes requested. Try again in an hour.');
+
+  const id = randomUUID();
+  const response = { challengeId: id, expiresInS: 600, digits: 6, betaCode: null };
+  const [byEmail] = await db()`select phone, status from users where login_email = ${email}`;
+  let eligible: boolean;
+  if (byEmail) {
+    eligible = byEmail.phone === phone && byEmail.status !== 'blocked' && byEmail.status !== 'deleted';
+  } else {
+    const [byPhone] = await db()`select 1 from users where phone = ${phone}`;
+    const [invite] = await db()`select 1 from beta_invites where phone = ${phone}`;
+    eligible = !byPhone && (!!invite || !(await flag('beta_invite_only')));
+  }
+  if (!eligible) return c.json(response);
+
+  const code = makeOtp(randomDigits);
+  await db()`insert into otp_challenges (id, phone, email, channel, app, code_hash, expires_at)
+             values (${id}, ${phone}, ${email}, 'email', ${app}, ${otpHash(id, code)}, now() + interval '10 minutes')`;
+  try {
+    await sender.send({ to: email, subject: translate(lang, 'auth.emailOtpSubject', { code }), text: translate(lang, 'auth.emailOtpBody', { code, min: 10 }) });
+  } catch (e) {
+    await db()`update otp_challenges set consumed_at = now() where id = ${id}`;
+    console.error('[email] login code delivery failed', e instanceof Error ? e.message : 'unknown error');
+    throw new AppError(502, 'EMAIL_SEND_FAILED', 'We could not send the email. Please try again in a few minutes.');
+  }
+  return c.json(response);
+});
+
 authRoutes.post('/otp/verify', async (c) => {
   const { challengeId, code, referralCode } = await body(c, OtpVerify);
   const result = await tx(async (t) => {
     const [ch] = await t`select * from otp_challenges where id = ${challengeId} for update`;
     if (!ch || ch.consumed_at || new Date(ch.expires_at as string) < new Date()) throw bad('OTP_EXPIRED', 'This code has expired. Request a new one.');
     if ((ch.attempts as number) >= 5) throw tooMany('Too many wrong codes. Request a new one.');
-    if (!safeEqual(ch.code_hash as string, sha256(`${ch.phone}:${code}`))) {
+    const isEmail = ch.channel === 'email';
+    const expected = isEmail ? otpHash(ch.id as string, code) : sha256(`${ch.phone}:${code}`);
+    if (!safeEqual(ch.code_hash as string, expected)) {
       await t`update otp_challenges set attempts = attempts + 1 where id = ${challengeId}`;
       return { error: true as const };
     }
     await t`update otp_challenges set consumed_at = now() where id = ${challengeId}`;
     const phone = ch.phone as string;
+    const loginEmail = isEmail ? (ch.email as string) : null;
     const app = ch.app as 'user' | 'partner' | 'web';
-    let [user] = await t`select id, status from users where phone = ${phone}`;
+    let [user] = isEmail
+      ? await t`select id, status from users where login_email = ${loginEmail}`
+      : await t`select id, status from users where phone = ${phone}`;
+    if (!user && isEmail) {
+      const [taken] = await t`select 1 from users where phone = ${phone}`;
+      if (taken) throw conflict('PHONE_TAKEN', 'This mobile number already has an account. Please contact support.');
+    }
     let isNew = false;
     if (user && user.status === 'deleted') throw forbidden('This number was deleted. Contact support to restore it.');
     if (user && user.status === 'deletion_pending') {
@@ -59,8 +116,8 @@ authRoutes.post('/otp/verify', async (c) => {
     if (!user) {
       isNew = true;
       const riders = Number(await setting('founding_rider_slots', 500));
-      [user] = await t`insert into users (phone, referral_code, founding_number)
-        values (${phone}, ${humanCode('CR', 6).replace('-', '')},
+      [user] = await t`insert into users (phone, login_email, email, referral_code, founding_number)
+        values (${phone}, ${loginEmail}, ${loginEmail}, ${humanCode('CR', 6).replace('-', '')},
           (select case when count(*) < ${riders} then count(*) + 1 else null end from users))
         returning id, status`;
       await t`update beta_invites set first_login_at = now() where phone = ${phone}`;
@@ -99,7 +156,7 @@ authRoutes.post('/logout', async (c) => {
 /* ---------------- Admin login: email + password + authenticator code ---------------- */
 authRoutes.post('/admin/login', async (c) => {
   const { email, password, totp } = await body(c, AdminLogin);
-  if (!limit(`admin-login:${clientIp(c)}`, 10, 900_000)) throw tooMany();
+  if (!(await rateLimit(`admin-login:${clientIp(c)}`, 10, 900_000))) throw tooMany();
   const [a] = await db()`select * from admin_users where lower(email) = lower(${email})`;
   const ok = a && a.status === 'active' && verifyPassword(password, a.password_hash as string) && verifyTotp(openString(a.totp_secret_enc as string), totp);
   if (!ok) {

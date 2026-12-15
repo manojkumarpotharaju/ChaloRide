@@ -5,6 +5,7 @@ import { env } from '../env';
 import { bad, conflict, notFound } from '../lib/errors';
 import { humanCode, randomToken, sha256 } from '../lib/crypto';
 import { body, uuidParam } from '../lib/http';
+import { requireFixtureLocations } from '../lib/synthetic-location';
 import { requireUser, type AppVars } from '../services/auth';
 import { notifyKey } from '../services/common';
 import { setting } from '../services/config';
@@ -28,6 +29,7 @@ async function participantRole(uid: string, ref: { rideId?: string; bookingId?: 
 /* ---------------- SOS (3.4, 8.5). No police integration: the app offers "Call 112" and logs the tap (fix 5). ---------------- */
 safetyRoutes.post('/sos', async (c) => {
   const b = await body(c, RaiseSos);
+  if (b.lat !== undefined && b.lng !== undefined) requireFixtureLocations({ lat: b.lat, lng: b.lng });
   const uid = c.get('user').id;
   if (!b.rideId && !b.bookingId) throw bad('TRIP_REQUIRED', 'SOS needs an active trip');
   const role = await participantRole(uid, b);
@@ -59,6 +61,7 @@ safetyRoutes.post('/sos/:id/location', async (c) => {
   const b = await body(c, RaiseSos);
   const id = uuidParam(c);
   if (b.lat === undefined || b.lng === undefined) throw bad('LOCATION', 'Location required');
+  requireFixtureLocations({ lat: b.lat, lng: b.lng });
   const r = await db()`update sos_events set location = ${pointWkt({ lat: b.lat, lng: b.lng })}::geography where id = ${id} and raised_by = ${c.get('user').id} and status in ('open','acknowledged') returning id`;
   if (!r.length) throw notFound('SOS');
   return c.json({ ok: true });

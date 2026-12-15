@@ -9,6 +9,7 @@ export const DRIVER_LOCATION_TASK = 'chaloride-partner-location';
 const api = createApi({ baseUrl: API_URL, getToken: getStoredAuthToken, timeoutMs: 4000 });
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(DRIVER_LOCATION_TASK, async ({ data, error }) => {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return;
   if (error) {
     console.error('Background driver location task failed.', error);
     return;
@@ -30,6 +31,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(DRIVER_LOCATION
 });
 
 export async function startDriverLocationUpdates() {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return;
   if (Platform.OS === 'web' || !(await TaskManager.isAvailableAsync())) {
     throw new Error('Background location requires a development build.');
   }

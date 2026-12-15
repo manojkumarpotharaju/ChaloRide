@@ -1,5 +1,8 @@
 import type { CityVehicleType } from '@chaloride/core';
 
+export const SYNTHETIC_PHONE_INPUT = '0000000000';
+export const SYNTHETIC_PHONE_ID = 'synthetic:test-user';
+
 export const PARTNER_TYPES = ['bike', 'auto', 'commercial_cab', 'private_car'] as const;
 export type PartnerType = (typeof PARTNER_TYPES)[number];
 

@@ -1,17 +1,18 @@
 # Closed beta: what changed from the original plan, and why
 
-Decision (13 Dec 2026): run a **free, invite-only beta** for friends, family and a few drivers, gather feedback, and buy paid services only after traction.
+Decision (13 Dec 2026): prepare a **free, synthetic-data-only test deployment** first. Cloudflare is not approved for real beta data because it does not guarantee India-only processing. Real closed-beta hosting remains blocked until an India-resident host is chosen.
 Every substitution below sits behind the same interface the spec defines, so switching to the paid service is a contained task (see `COPILOT_TASKS.md`, Stage 3).
 
 ## Stack substitutions
 
 | Brief / SPEC | Beta build | Why | Switch back later |
 |---|---|---|---|
-| Clerk phone OTP | Own phone-OTP + JWT in the API; **code shown on screen** for numbers on the beta invite list | Clerk production SMS needs a paid plan + per-SMS fees; Indian SMS needs DLT registration | `OtpSender` port → MSG91 / Clerk adapter (T-301) |
+| Clerk phone OTP | Own OTP + JWT in the API. Synthetic/dev: **code shown on screen** for invited numbers. Friends-and-family pilot: **code sent by email** (free Gmail sender), mobile number required but not verified (T-216) | Clerk production SMS needs a paid plan + per-SMS fees; Indian SMS needs DLT registration | `OtpSender` port → MSG91 / Clerk adapter (T-301) |
 | Admin login via Clerk + MFA | Email + password (scrypt) + authenticator app (TOTP), invite only | Clerk MFA is paid in production | Keep, or move to Clerk Pro |
 | Supabase Realtime | **Polling** every 3 s on live screens | Free, simple, fine for tens of users | `usePoll` → Realtime channels (T-305) |
-| Upstash Redis + QStash | **PostGIS matching** in Postgres; offer rounds advanced on each poll ("lazy timers"); Vercel daily cron | No extra service, no command limits | `driver_presence` → Redis GEO; rounds → QStash (T-306) |
+| Upstash Redis + QStash | **PostGIS matching** in Postgres; offer rounds advanced on each poll ("lazy timers"); Cloudflare daily Cron Trigger | No extra service, no command limits | `driver_presence` → Redis GEO; rounds → QStash (T-306) |
 | Google Maps | **OpenStreetMap**: Photon search, OSRM routing, MapLibre + OpenFreeMap tiles in a WebView | No billing account or key; public servers have fair-use limits (fine for a beta) | `MapsProvider` → Google adapter (T-304) |
+| Vercel | Cloudflare Workers Free + Hyperdrive for the **synthetic-only test deployment**; web/admin use OpenNext | Free usage caps fail closed; no India-only execution guarantee | Use an India-resident host before handling real tester data |
 | Razorpay prepaid + Route payouts | **Pay the driver directly** (cash/UPI). `prepaid_payments` flag off | No gateway KYC or fees in beta | T-302 |
 | NativeWind | React Native `StyleSheet` + the same design tokens | Reliability in Expo Go; could not be verified on a device here | Optional T-212 |
 | Masked calling | **Chat only** (numbers and links masked) | No free telephony | T-308 |
@@ -38,7 +39,13 @@ Not verified on a physical phone here: the mobile apps type-check and bundle for
 
 ## Limits to know
 
+- Cloudflare Workers Free runs on a global network and has a 10 ms CPU limit per invocation; Hyperdrive Free allows 100,000 database queries/day. Requests/queries beyond free quotas fail rather than becoming paid. Cloudflare is approved here only for synthetic test data; never enter real phone numbers, KYC documents, contacts, or personal location data.
+- The synthetic-only API mode uses a deliberately low-CPU password hash so admin login can fit the Workers Free CPU cap. Test hashes are not accepted outside that mode; never use this mode or its database for real accounts.
+- The on-screen OTP is not proof of phone ownership: anyone who knows an invited number can obtain its code. It is for fictional testing only. Real-user production is blocked until a secure OTP delivery provider is implemented and verified; do not use development mode to bypass this restriction.
+- Synthetic-only login accepts just `0000000000`, stored as `synthetic:test-user`; invite-only behavior is forced on. Public invite/deletion intake is disabled.
+- In synthetic-only builds, the website displays a warning and disables public invite/deletion intake forms. Use fixture places and simulated locations; do not test with device GPS or real documents.
+- Synthetic mobile builds return the Ameerpet fixture instead of requesting GPS, skip push registration, and never start background GPS tracking. KYC uploads are disabled in both the partner UI and API. Coordinate-bearing API routes accept only exact public fixture coordinates in synthetic mode; requests and free-text fields may still contain personal information before validation, so these safeguards do not approve a public Cloudflare deployment.
 - Public OSM servers (Photon, OSRM, OpenFreeMap) are for light use. For more than a few hundred rides a day, move to Google Maps or self-hosted OSRM.
-- Polling makes every open ride screen call the API every 3 s — fine for a beta on Vercel Hobby.
+- Polling makes every open ride screen call the API every 3 s — suitable only for small synthetic tests on Workers Free.
 - The partner app sends location only while it is open (foreground). Drivers must keep it open while online (T-201 adds background location).
 - Remote push on Android needs a development or preview build (not Expo Go) and FCM credentials (T-202). In-app updates still work through polling.

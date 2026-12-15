@@ -8,6 +8,14 @@ export const hi: Messages = {
     seeAll: 'सभी देखें', submit: 'भेजें', optional: 'वैकल्पिक', required: 'ज़रूरी', km: '{n} किमी', min: '{n} मि', mins: '{n} मिनट', seats: '{n} सीटें', seat: '{n} सीट',
     today: 'आज', tomorrow: 'कल', beta: 'बीटा', or: 'या', comingSoon: 'जल्द आ रहा है', paid: 'भुगतान हो गया', free: 'मुफ़्त',
   },
+  deployment: {
+    syntheticOnly: 'केवल कृत्रिम डेटा के परीक्षण के लिए। काल्पनिक नाम और परीक्षण डेटा इस्तेमाल करें; असली फ़ोन नंबर, KYC दस्तावेज़, संपर्क या निजी लोकेशन डेटा न डालें।',
+    publicRequestsDisabled: 'इस कृत्रिम-डेटा परीक्षण वातावरण में आमंत्रण और खाता हटाने के फ़ॉर्म बंद हैं।',
+    syntheticPhoneLabel: 'कृत्रिम परीक्षण लॉगिन ID',
+    syntheticPhoneHint: '0000000000 इस्तेमाल करें। API इसे फ़ोन नंबर के बजाय कृत्रिम alias के रूप में रखता है।',
+    syntheticUploadsDisabled: 'कृत्रिम परीक्षण में दस्तावेज़ अपलोड बंद हैं।',
+    syntheticLocationHint: 'मैप पर टैप करने के बजाय परीक्षण स्थान खोजें।',
+  },
   brand: { tagline: 'हैदराबाद की सिटी और आउटस्टेशन राइड', madeIn: 'हैदराबाद में बना', betaBanner: 'क्लोज़्ड बीटा · ChaloRide टेस्ट करने के लिए धन्यवाद' },
   states: {
     offlineTitle: 'आप ऑफ़लाइन हैं', offlineBody: 'अपना इंटरनेट कनेक्शन देखें। हम अपने आप फिर से जुड़ जाएँगे।',
@@ -23,6 +31,11 @@ export const hi: Messages = {
     notInvited: 'ChaloRide अभी क्लोज़्ड बीटा में है। टीम से इनवाइट माँगें, या हमारी वेबसाइट पर अनुरोध करें।',
     partnerTitle: 'ChaloRide के साथ गाड़ी चलाएँ', partnerSubtitle: 'अपने मोबाइल नंबर से साइन इन करें', partnerPerk: 'बीटा में 0% प्लेटफ़ॉर्म फ़ीस: हर किराए का 100% आपका',
     referralLabel: 'रेफ़रल कोड', referralHint: 'किसी दोस्त से कोड मिला? यहाँ डालें',
+    emailTitle: 'ईमेल से साइन इन करें', emailSubtitle: 'हम आपको 6 अंकों का कोड ईमेल करेंगे। वही मोबाइल नंबर डालें जिस पर आपको आमंत्रण मिला है।',
+    emailLabel: 'ईमेल पता', emailPhoneLabel: 'मोबाइल नंबर',
+    emailSentTo: 'अगर {email} किसी आमंत्रित नंबर से मेल खाता है, तो कोड भेजा जा रहा है। स्पैम फ़ोल्डर भी देखें।',
+    emailOtpSubject: 'आपका ChaloRide कोड {code} है',
+    emailOtpBody: 'आपका ChaloRide साइन-इन कोड {code} है। यह {min} मिनट में समाप्त हो जाएगा।\n\nयह कोड किसी के साथ साझा न करें, ड्राइवर या ChaloRide स्टाफ़ के साथ भी नहीं। अगर आपने यह नहीं माँगा, तो इस ईमेल को अनदेखा करें।',
   },
   onboarding: {
     profileTitle: 'अपने बारे में बताएँ', profileSubtitle: 'आपका नाम पिकअप पर ड्राइवर को आपको पहचानने में मदद करता है', step: '{b} में से {a}',

@@ -3,6 +3,7 @@ import { normalizePlate } from '@chaloride/core';
 import { NUMBERED_DOCS, REQUIRED_DOCS, SetPartnerType, UploadDocument, VehicleInput, canPublishOutstation, type DocType, type PartnerType } from '@chaloride/shared';
 import { randomUUID } from 'node:crypto';
 import { db, tx } from '../db';
+import { env } from '../env';
 import { bad, conflict, forbidden } from '../lib/errors';
 import { piiHash, sealFile } from '../lib/crypto';
 import { body } from '../lib/http';
@@ -74,6 +75,7 @@ partnerRoutes.post('/vehicle', async (c) => {
 
 /* 7.3 / 7.4: upload one document or photo. Encrypted before storage; Aadhaar is refused. */
 partnerRoutes.post('/documents', async (c) => {
+  if (env().SYNTHETIC_DATA_ONLY) throw forbidden('Document uploads are disabled in synthetic-only testing.');
   const b = await body(c, UploadDocument);
   const uid = c.get('user').id;
   const [p] = await db()`select status from partners where user_id = ${uid}`;

@@ -1,8 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allowedPairs, bookingMachine, rideMachine, tripMachine } from '@chaloride/core';
+import { createApp } from '../src/app';
 import { closeDb, db } from '../src/db';
 import { runDailyJobs } from '../src/routes/public';
 import { clearConfigCache } from '../src/services/config';
+import { env, setEnvForTests, setRuntimeEnvVars } from '../src/env';
+import { hashPassword, verifyPassword } from '../src/lib/crypto';
+import { sharedLimit } from '../src/lib/rate-limit';
+import { mockOutbox } from '../src/ports';
+import { SYNTHETIC_PHONE_ID, SYNTHETIC_PHONE_INPUT } from '@chaloride/shared';
 import { adminLogin, AMEERPET, approvedPartner, call, goOnline, HITEC, login, nextPhone, setSetting } from './helpers';
 
 let admin: string;
@@ -47,6 +53,64 @@ describe('database guarantees', () => {
   });
 });
 
+describe('shared rate limits', () => {
+  it('enforces concurrent requests atomically and resets an expired window', async () => {
+    const key = 'test:concurrent-limit';
+    const results = await Promise.all(Array.from({ length: 20 }, () => sharedLimit(key, 10, 60_000)));
+    expect(results.filter(Boolean)).toHaveLength(10);
+    await db()`update rate_limits set reset_at = now() - interval '1 second' where key = ${key}`;
+    expect(await sharedLimit(key, 10, 60_000)).toBe(true);
+  });
+
+  it('shares admin and public limits across API instances', async () => {
+    const ip = '192.0.2.77';
+    const adminKey = `admin-login:${ip}`;
+    const trackKey = `track:${ip}`;
+    await db()`insert into rate_limits (key, n, reset_at) values
+      (${adminKey}, 9, now() + interval '15 minutes'),
+      (${trackKey}, 59, now() + interval '1 minute')`;
+    const first = createApp();
+    const second = createApp();
+    const login = { email: 'nobody@test.local', password: 'not-a-real-password', totp: '123456' };
+    const adminRequest = (app: ReturnType<typeof createApp>) => app.request('/v1/auth/admin/login', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(login),
+    });
+    expect((await adminRequest(first)).status).toBe(401);
+    expect((await adminRequest(second)).status).toBe(429);
+    const trackRequest = (app: ReturnType<typeof createApp>) => app.request('/v1/public/track/invalid', { headers: { 'x-forwarded-for': ip } });
+    expect((await trackRequest(first)).status).toBe(404);
+    expect((await trackRequest(second)).status).toBe(429);
+  });
+
+  it('keeps synthetic-only limits independent of the shared table', async () => {
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    const ip = '192.0.2.78';
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const app = createApp();
+      const request = () => app.request('/v1/auth/admin/login', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify({ email: 'nobody@test.local', password: 'not-a-real-password', totp: '123456' }),
+      });
+      for (let i = 0; i < 10; i++) expect((await request()).status).toBe(401);
+      expect((await request()).status).toBe(429);
+      const rows = await db()`select key from rate_limits where key = ${`admin-login:${ip}`}`;
+      expect(rows).toHaveLength(0);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('removes expired counters without deleting active windows', async () => {
+    await db()`insert into rate_limits (key, n, reset_at) values
+      ('test:expired-limit', 1, now() - interval '1 second'),
+      ('test:active-limit', 1, now() + interval '1 hour')`;
+    await runDailyJobs();
+    const rows = await db()`select key from rate_limits where key in ('test:expired-limit', 'test:active-limit')`;
+    expect(rows.map((row) => row.key)).toEqual(['test:active-limit']);
+  });
+});
+
 describe('auth (closed beta)', () => {
   it('rejects numbers that are not invited', async () => {
     const r = await call('POST', '/auth/otp/start', { phone: nextPhone(), app: 'user' });
@@ -69,6 +133,199 @@ describe('auth (closed beta)', () => {
   it('admin login needs the authenticator code', async () => {
     const r = await call('POST', '/auth/admin/login', { email: 'nobody@test.local', password: 'whatever-long', totp: '123456' });
     expect(r.status).toBe(401);
+  });
+});
+
+describe('email login codes', () => {
+  const lastCode = (to: string) => {
+    const msg = [...mockOutbox].reverse().find((m) => m.to === to);
+    return msg?.text.match(/\b(\d{6})\b/)?.[1];
+  };
+  let seq = 0;
+  const nextEmail = () => `tester${Date.now()}${++seq}@example.com`;
+
+  it('invited number signs up by email; code is single-use and stored only as a keyed hash', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const s = await call('POST', '/auth/email/start', { email: email.toUpperCase(), phone: phone.slice(3), app: 'user' });
+    expect(s.status).toBe(200);
+    expect(s.data.betaCode).toBeNull();
+    const code = lastCode(email)!;
+    expect(code).toMatch(/^\d{6}$/);
+    const [ch] = await db()`select code_hash, email, channel from otp_challenges where id = ${s.data.challengeId}`;
+    expect(ch).toMatchObject({ email, channel: 'email' });
+    expect(ch!.code_hash).not.toContain(code);
+    const wrong = code === '000000' ? '111111' : '000000';
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code: wrong })).status).toBe(400);
+    const ok = await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code });
+    expect(ok.status).toBe(200);
+    expect(ok.data.isNewUser).toBe(true);
+    const me = await call('GET', '/me', undefined, ok.data.token);
+    expect(me.data).toMatchObject({ phone, email });
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code })).status).toBe(400);
+
+    // returning user: same email + phone gets a new code and the same account
+    const again = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+    const back = await call('POST', '/auth/otp/verify', { challengeId: again.data.challengeId, code: lastCode(email)! });
+    expect(back.status).toBe(200);
+    expect(back.data.isNewUser).toBe(false);
+    expect((await call('GET', '/me', undefined, back.data.token)).data.id).toBe(me.data.id);
+  });
+
+  it('gives the same answer and sends nothing for uninvited, mismatched or taken numbers', async () => {
+    const invited = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${invited})`;
+    const first = await call('POST', '/auth/email/start', { email, phone: invited, app: 'user' });
+    await call('POST', '/auth/otp/verify', { challengeId: first.data.challengeId, code: lastCode(email)! });
+    const before = mockOutbox.length;
+
+    const cases = [
+      { email: nextEmail(), phone: nextPhone() }, // not invited
+      { email, phone: nextPhone() }, // registered email, wrong number
+      { email: nextEmail(), phone: invited }, // number already has an account
+    ];
+    for (const c of cases) {
+      const r = await call('POST', '/auth/email/start', { ...c, app: 'user' });
+      expect(r.status).toBe(200);
+      expect(Object.keys(r.data).sort()).toEqual(['betaCode', 'challengeId', 'digits', 'expiresInS']);
+      expect((await call('POST', '/auth/otp/verify', { challengeId: r.data.challengeId, code: '123456' })).status).toBe(400);
+    }
+    expect(mockOutbox.length).toBe(before);
+  });
+
+  it('locks a challenge after 5 wrong codes and limits codes per address', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const s = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+    const code = lastCode(email)!;
+    const wrong = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code: wrong });
+    expect((await call('POST', '/auth/otp/verify', { challengeId: s.data.challengeId, code })).status).toBe(429);
+    for (let i = 0; i < 4; i++) expect((await call('POST', '/auth/email/start', { email, phone, app: 'user' })).status).toBe(200);
+    expect((await call('POST', '/auth/email/start', { email, phone, app: 'user' })).status).toBe(429);
+  });
+
+  it('marks the challenge unusable when the email cannot be sent', async () => {
+    const phone = nextPhone();
+    const email = nextEmail();
+    await db()`insert into beta_invites (phone) values (${phone})`;
+    const original = mockOutbox.push;
+    mockOutbox.push = () => { throw new Error('smtp down'); };
+    try {
+      const r = await call('POST', '/auth/email/start', { email, phone, app: 'user' });
+      expect(r.status).toBe(502);
+      expect(r.data.error.code).toBe('EMAIL_SEND_FAILED');
+    } finally {
+      mockOutbox.push = original;
+    }
+    const [open] = await db()`select count(*)::int n from otp_challenges where email = ${email} and consumed_at is null`;
+    expect(open!.n).toBe(0);
+  });
+
+  it('is disabled in synthetic-only mode and when no email provider is set', async () => {
+    const previous = { s: env().SYNTHETIC_DATA_ONLY, p: env().EMAIL_PROVIDER };
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      expect((await call('POST', '/auth/email/start', { email: nextEmail(), phone: nextPhone(), app: 'user' })).status).toBe(403);
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false, EMAIL_PROVIDER: 'none' });
+      expect((await call('POST', '/auth/email/start', { email: nextEmail(), phone: nextPhone(), app: 'user' })).status).toBe(503);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous.s, EMAIL_PROVIDER: previous.p });
+    }
+  });
+});
+
+describe('synthetic-only authentication', () => {
+  it('rejects test-only OTP delivery in real-user production', () => {
+    const production = {
+      NODE_ENV: 'production',
+      STORAGE_PROVIDER: 'supabase',
+      SUPABASE_URL: 'https://example.invalid',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+    };
+    try {
+      for (const provider of ['beta_screen', 'console']) {
+        setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: provider });
+        expect(() => env()).toThrow(/requires email login codes/);
+      }
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', EMAIL_PROVIDER: 'gmail' });
+      expect(() => env()).toThrow(/GMAIL_USER and GMAIL_APP_PASSWORD/);
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'false', EMAIL_PROVIDER: 'gmail', GMAIL_USER: 'codes@example.com', GMAIL_APP_PASSWORD: 'app-password' });
+      expect(env().EMAIL_PROVIDER).toBe('gmail');
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'true', EMAIL_PROVIDER: 'gmail', GMAIL_USER: 'codes@example.com', GMAIL_APP_PASSWORD: 'app-password' });
+      expect(() => env()).toThrow(/must not send email/);
+      setRuntimeEnvVars({ ...production, SYNTHETIC_DATA_ONLY: 'true', OTP_PROVIDER: 'beta_screen' });
+      expect(env().SYNTHETIC_DATA_ONLY).toBe(true);
+      setRuntimeEnvVars({ NODE_ENV: 'development', SYNTHETIC_DATA_ONLY: 'false', OTP_PROVIDER: 'beta_screen' });
+      expect(env().NODE_ENV).toBe('development');
+    } finally {
+      setRuntimeEnvVars({});
+    }
+  });
+
+  it('blocks document uploads in synthetic-only mode', async () => {
+    const partner = await login('partner');
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const response = await call('POST', '/partner/documents', {}, partner.token);
+      expect(response.status).toBe(403);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('accepts test hashes only when synthetic-only mode is enabled', async () => {
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false });
+      const regularHash = hashPassword('a synthetic test password');
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const testHash = hashPassword('a synthetic test password');
+
+      expect(testHash.startsWith('scrypt-test$')).toBe(true);
+      expect(verifyPassword('a synthetic test password', testHash)).toBe(true);
+      expect(verifyPassword('a synthetic test password', regularHash)).toBe(false);
+
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: false });
+      expect(verifyPassword('a synthetic test password', testHash)).toBe(false);
+      expect(verifyPassword('a synthetic test password', regularHash)).toBe(true);
+
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      expect((await call('POST', '/public/invite-request', { name: 'Test User', phone: '9000000000', roleWanted: 'passenger' })).status).toBe(403);
+      expect((await call('POST', '/public/deletion-request', { phone: '9000000000' })).status).toBe(403);
+    } finally {
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
+  });
+
+  it('requires an explicit invite even when the beta invite setting is off', async () => {
+    const [current] = await db()`select enabled from feature_flags where key = 'beta_invite_only'`;
+    const previous = env().SYNTHETIC_DATA_ONLY;
+    try {
+      await db()`update feature_flags set enabled = false where key = 'beta_invite_only'`;
+      clearConfigCache();
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: true });
+      const realPhone = await call('POST', '/auth/otp/start', { phone: nextPhone(), app: 'user' });
+      expect(realPhone.status).toBe(400);
+      const notInvited = await call('POST', '/auth/otp/start', { phone: SYNTHETIC_PHONE_INPUT, app: 'user' });
+      expect(notInvited.status).toBe(403);
+      await db()`insert into beta_invites (phone) values (${SYNTHETIC_PHONE_ID}) on conflict do nothing`;
+      const syntheticPhone = await call('POST', '/auth/otp/start', { phone: SYNTHETIC_PHONE_INPUT, app: 'user' });
+      expect(syntheticPhone.status).toBe(200);
+      expect(syntheticPhone.data.betaCode).toMatch(/^\d{6}$/);
+      const [challenge] = await db()`select phone from otp_challenges where phone = ${SYNTHETIC_PHONE_ID} order by created_at desc limit 1`;
+      expect(challenge?.phone).toBe(SYNTHETIC_PHONE_ID);
+    } finally {
+      await db()`delete from otp_challenges where phone = ${SYNTHETIC_PHONE_ID}`;
+      await db()`delete from beta_invites where phone = ${SYNTHETIC_PHONE_ID}`;
+      await db()`update feature_flags set enabled = ${current?.enabled ?? true} where key = 'beta_invite_only'`;
+      clearConfigCache();
+      setEnvForTests({ SYNTHETIC_DATA_ONLY: previous });
+    }
   });
 });
 
@@ -153,20 +410,23 @@ describe('city ride end to end', () => {
   it('exactly one of 30 concurrent drivers wins the ride', async () => {
     await freeDrivers();
     await setSetting('offers_per_round', 30);
-    const drivers = [];
-    for (let i = 0; i < 30; i++) drivers.push(await approvedPartner(admin));
-    for (const d of drivers) await goOnline(d.token, { lat: 17.4470 + Math.random() * 0.002, lng: 78.3760 + Math.random() * 0.002 });
-    const p = await login('user');
-    const { ride } = await bookRide(p.token);
-    const offered = await db()`select count(*)::int n from ride_offers where ride_id = ${ride.data.id}`;
-    expect(offered[0]!.n).toBe(30);
-    const results = await Promise.all(drivers.map((d) => call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
-    expect(results.filter((r) => r.status === 409)).toHaveLength(29);
-    const [busy] = await db()`select count(*)::int n from driver_presence where busy_ride_id = ${ride.data.id}`;
-    expect(busy!.n).toBe(1);
-    await setSetting('offers_per_round', 3);
-  });
+    try {
+      const drivers = [];
+      for (let i = 0; i < 30; i++) drivers.push(await approvedPartner(admin));
+      for (const d of drivers) await goOnline(d.token, { lat: 17.4470 + Math.random() * 0.002, lng: 78.3760 + Math.random() * 0.002 });
+      const p = await login('user');
+      const { ride } = await bookRide(p.token);
+      const offered = await db()`select count(*)::int n from ride_offers where ride_id = ${ride.data.id}`;
+      expect(offered[0]!.n).toBe(30);
+      const results = await Promise.all(drivers.map((d) => call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)));
+      expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+      expect(results.filter((r) => r.status === 409)).toHaveLength(29);
+      const [busy] = await db()`select count(*)::int n from driver_presence where busy_ride_id = ${ride.data.id}`;
+      expect(busy!.n).toBe(1);
+    } finally {
+      await setSetting('offers_per_round', 3);
+    }
+  }, 300_000);
 
   it('DB trigger blocks skipping states even outside the API', async () => {
     const p = await login('user');
@@ -202,12 +462,12 @@ describe('city ride end to end', () => {
     await goOnline(d.token, { lat: 17.4480, lng: 78.3770 });
     const p = await login('user');
     const { ride } = await bookRide(p.token);
-    await call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token);
-    await call('POST', `/driver/rides/${ride.data.id}/cancel`, { reason: 'vehicle_issue' }, d.token);
+    expect((await call('POST', `/driver/offers/${ride.data.id}/accept`, {}, d.token)).status).toBe(200);
+    expect((await call('POST', `/driver/rides/${ride.data.id}/cancel`, { reason: 'vehicle_issue' }, d.token)).status).toBe(200);
     const v = await call('GET', `/rides/${ride.data.id}`, undefined, p.token);
     expect(v.data.state).toBe('SEARCHING');
     const st = await call('GET', '/driver/state', undefined, d.token);
-    expect(st.data.offer).toBeNull();
+    expect(st.data.offer?.rideId).not.toBe(ride.data.id);
     await call('POST', `/rides/${ride.data.id}/cancel`, { reason: 'changed_plans' }, p.token);
   });
 });

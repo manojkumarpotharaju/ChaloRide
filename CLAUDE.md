@@ -38,7 +38,7 @@ New SQL: add supabase/migrations/000N_name.sql (never edit an applied one).
 7. **Matching:** Redis is a fast filter; the conditional DB update decides the winner.
 8. **External services only through ports** in `packages/shared/src/ports`. New provider = new adapter + mock + entry in `docs/MOCKS.md`.
 9. **Webhooks and jobs are idempotent** and signature-verified (Razorpay, Clerk/Svix, QStash).
-10. No long-lived servers. Beta timers = lazy advancement on polls + Vercel daily cron.
+10. No long-lived servers. Beta timers = lazy advancement on polls + Cloudflare daily Cron Trigger. Cloudflare Free is for synthetic-data testing only; do not use it for real tester data because execution is global.
 
 ## Product rules from the brief (easy to get wrong)
 - Name is **ChaloRide**; designs say VahanGo. All names/domains/contacts come from `packages/shared/src/config/brand.ts`.

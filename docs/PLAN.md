@@ -18,10 +18,23 @@ Status: **Closed-beta build delivered (13 Dec 2026)** — see `docs/BETA.md` for
 
 Test results at delivery: `packages/core` 32/32, `apps/api` 23/23 (real Postgres + PostGIS), typecheck 8/8 packages, both Expo apps bundle for Android, admin and web `next build` succeed.
 
+Email login codes (T-216, branch `t-216-email-otp`, 16 Dec 2026): the intended pilot login sends the code by email; the mobile number stays required but unverified. Real-user production requires `EMAIL_PROVIDER=gmail` and refuses the on-screen phone code. The full suite passed against a separate local PostgreSQL/PostGIS instance: 35 API tests and 32 core tests. An isolated API test sent an OTP through Gmail, verified login using the code captured in memory, and rejected reuse; the owner confirmed the OTP arrived. Device acceptance remains unverified.
+
+AWS pilot preparation (T-217): an API Gateway HTTP API v2 Lambda handler can be built locally with `pnpm --filter @chaloride/api build:aws`. It requires production configuration and uses the gateway's source IP rather than client-supplied forwarding headers. Non-synthetic API rate limits now use shared PostgreSQL counters; synthetic-only mode retains its per-instance limits so its separate database need not be migrated. The API suite passed 42 tests on a disposable PostgreSQL/PostGIS instance, including concurrent counters and multi-instance enforcement. This is not a deployment: infrastructure, an isolated real-user database and storage, scheduled jobs, SMTP connectivity, provider data-processing review and device acceptance remain outstanding.
+
+Vercel API build (T-218): the generated function runtime targets Node.js 22 instead of the discontinued Node.js 20. A Vercel deployment remains unverified.
+
+Current deployment task T-101 targets Cloudflare Workers Free + Hyperdrive for synthetic-data testing only. Cloudflare execution is global and has a 10 ms free CPU limit, so this is not the real-user beta host; see [README §2](../README.md) and [BETA.md](./BETA.md).
+The synthetic mobile login is restricted to `0000000000`, stored in the database as `synthetic:test-user` (migration `0003_synthetic_test_identity.sql`). T-101 remains open until the separate database and Workers are provisioned and deployment is verified.
+The separate Mumbai Supabase synthetic database is provisioned and migrations 0001-0003 have been applied. Local admin authentication, overview, application-table RLS, and synthetic OTP authentication have been smoke-tested. Synthetic mobile builds disable device GPS/push registration and KYC uploads; coordinate-bearing API routes accept only fixture locations. Public deployment remains pending: free-text inputs can still contain personal data, and Worker runtime and device acceptance need verification.
+The full test suite passed against a separately created disposable database: 29 API tests, including the ride lifecycle and 30-driver matching race, and 32 core tests. These exercise the API in test mode with fictional fixtures and mocked providers, not the mobile apps or synthetic-only onboarding; separate synthetic passenger/driver identities and device acceptance remain outstanding. API tests now create a uniquely named database and remove only that database afterward.
+Real-user testing remains blocked pending verification of email delivery and the pilot's hosting, privacy, safety and device acceptance. Public Photon and OSRM requests include search text or coordinates, so map-provider data residency and privacy must also be resolved before real-user testing.
+For the requested zero-budget real-ride pilot, no suitable automatic phone-verification and India-resident hosting combination has been verified. [Firebase phone SMS requires pay-as-you-go billing](https://firebase.google.com/docs/auth/limits), although [Identity Platform pricing lists the first ten messages per day as unbilled](https://cloud.google.com/identity-platform/pricing). Provider eligibility, hard cost limits, data processing and ride-safety requirements remain open.
+
 ## 2. How every milestone is run
 
 1. Branch `m{n}-{slug}` from `main`.
-2. Build the milestone so it runs **end to end** on a Vercel preview plus Expo dev builds, against a Supabase branch or staging project.
+2. Build the milestone so it runs **end to end** on the approved preview host plus Expo dev builds, against a separate staging project. Cloudflare preview deployments are synthetic-data-only; real-user tests require an India-resident host.
 3. Write and run the tests. Required for every milestone: unit (Vitest), database (pgTAP: RLS, functions, constraints), API integration (Vitest against local Supabase), and for M3+ one E2E script per main flow (Maestro on mobile, Playwright on web/admin).
 4. Update `docs/MOCKS.md` (which external services are mocked), `.env.example`, this file's status table, and the screen map if anything moved.
 5. Open a PR containing: summary, **how to test** (numbered steps on a phone and in the browser), test output, screenshots of new screens next to the design, mocks in use, and any cost or limit warnings.
@@ -44,7 +57,7 @@ Where tests run: CI (GitHub Actions) runs the full Supabase stack with `supabase
 - Passenger app: 1.1 language, 1.2 phone, 1.3 OTP (6 digits), 1.4 profile, 1.5 permissions, basic 6.1 profile with logout and delete account. Partner app: 7.1 login. Force-update screen.
 - Admin: 11.1 login with 2FA, invite flow, `pnpm admin:bootstrap` CLI to create the first super admin, empty shell with navigation and audit log writing.
 - API: Hono app, auth middleware (Clerk JWT → `app_uid`, roles, admin perms), rate limiting, error format, `/health`, account deletion request endpoint.
-- CI: lint, typecheck, unit, pgTAP, build, `gitleaks`, sample-data check, i18n key check, "every table has RLS" check. Vercel Git integration for `web`, `admin`, `api` (preview per PR, production from `main`). EAS project with development build profiles.
+- CI: lint, typecheck, unit, pgTAP, build, `gitleaks`, sample-data check, i18n key check, "every table has RLS" check. Cloudflare Worker configs provide a synthetic-only preview for `web`, `admin`, and `api`; choose an India-resident host before real-user beta. EAS project with development build profiles.
 - Sentry and PostHog wired with scrubbing and allow-lists, plus tests that prove scrubbing.
 
 **How you'll test:** install the dev builds → sign in with a Clerk test phone number → set up a profile in Telugu → sign out and in again → request account deletion. Sign in to the admin panel with 2FA → see your own login in the audit log.
@@ -115,12 +128,12 @@ Assumptions, to be replaced by yours in [Q-27]: pilot with **300 drivers online 
 
 | Resource | Estimate | Limit (checked 13 Dec 2026) | Verdict |
 |---|---|---|---|
-| API invocations (location) | ≈ 15.6 M idle + 6.9 M on-ride ≈ **22 M / month** | Vercel Hobby is for non-commercial use only | Development on Hobby; **Vercel Pro needed before launch** |
+| API invocations (location) | ≈ 15.6 M idle + 6.9 M on-ride ≈ **22 M / month** | Cloudflare Workers Free: 100,000 requests/day and 10 ms CPU/request | Synthetic testing only; choose an India-resident host for the pilot |
 | Upstash Redis commands | ≈ 3 per ping → **≈ 70 M / month**, ~90 cmd/s peak | Free: 500 K/month. PAYG: $0.20 per 100 K (≈ $140/month). Fixed 250 MB: $10/month, unlimited commands, 10 K cmd/s | Free tier is enough only for development. **Fixed plan recommended** |
 | Realtime messages | ≈ 26 M broadcasts/month, plus deliveries | Free: 2 M/month, 100 msg/s. Pro: 5 M included, then per-million overage | **Supabase Pro needed**; peak rate (~30/s) is fine |
 | Realtime connections | ~300 drivers + ~120 riders + admins ≈ 450 at peak | Free: 200. Pro: 500. Pro without spend cap: 10,000 | Pro is too tight → **Pro with spend cap off**, or drivers rely on push and connect only on demand |
 
-**Conclusion so far:** the design holds at pilot scale **only on paid tiers** (Vercel Pro, Supabase Pro with spend cap off, Upstash Fixed). Free tiers are fine through M7 development and small closed tests. The biggest variable cost is the idle location ping. If needed I can make it adaptive (10 s near demand, 30 s elsewhere), which cuts API calls and Redis commands by roughly half. Before M3 I'll re-run this with your numbers, confirm current Supabase overage prices and check how Supabase counts broadcast fan-out.
+**Conclusion so far:** these legacy estimates show the original design needs paid capacity at pilot scale. Cloudflare Workers Free is not a pilot host; it is limited to small synthetic tests and does not guarantee India-only execution. Choose an India-resident host and redo the capacity/cost check before any real-user pilot. The biggest variable cost is the idle location ping. If needed I can make it adaptive (10 s near demand, 30 s elsewhere), which cuts API calls and Redis commands by roughly half.
 
 ## 5. Spend checkpoints (I'll tell you before any of these)
 
@@ -129,7 +142,7 @@ Assumptions, to be replaced by yours in [Q-27]: pilot with **300 drivers online 
 | M1 | Google Maps billing account (card required; India free caps per SKU apply) | Maps APIs need billing enabled even within free usage |
 | M1 | Apple Developer ($99/yr) and Google Play ($25 one-time) — only when you want store builds | Not needed for dev builds on your own phone (Android) or a registered iPhone |
 | M3 | Possibly Upstash beyond free 500 K commands during multi-driver testing | Simulator traffic |
-| M8 / launch | Vercel Pro, Supabase Pro, Upstash Fixed, Clerk Pro + SMS (or Indian SMS provider), KYC vendor, telephony vendor, DLT registration, Razorpay live (per-transaction fees) | Production |
+| M8 / launch | India-resident app hosting, Supabase Pro, Upstash Fixed, Clerk Pro + SMS (or Indian SMS provider), KYC vendor, telephony vendor, DLT registration, Razorpay live (per-transaction fees) | Production |
 
 ## 6. Risks
 

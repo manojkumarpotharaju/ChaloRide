@@ -1,6 +1,8 @@
 node_modules
 dist
 .next
+.open-next
+.wrangler
 .expo
 .turbo
 *.log
@@ -12,3 +14,4 @@ coverage
 web-build
 android
 ios
+.vercel/

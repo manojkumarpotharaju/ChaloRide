@@ -1,10 +1,11 @@
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { normalizeIndianPhone } from '@chaloride/core';
-import { colors, formatDate, formatTime, radius, space, type Lang, type OtpStartRes, type OtpVerifyRes } from '@chaloride/shared';
+import { colors, formatDate, formatTime, radius, space, SYNTHETIC_PHONE_INPUT, type Lang, type OtpStartRes, type OtpVerifyRes } from '@chaloride/shared';
 import { useApp, usePoll } from './context';
 import { DigitBoxes, Option, Stars } from './inputs';
 import { AppBar, Badge, Button, Card, Chip, Empty, ErrorView, errMsg, Icon, Input, Loading, Row, Screen, T } from './ui';
@@ -31,20 +32,37 @@ export function LanguageScreen({ onDone }: { onDone: () => void }) {
   );
 }
 
-/* ---------------- 1.2 / 7.1 phone ---------------- */
-export function PhoneScreen({ app, onCode, onBack }: { app: 'user' | 'partner'; onCode: (r: OtpStartRes & { phone: string }) => void; onBack?: () => void }) {
-  const { t, api } = useApp();
+/* ---------------- 1.2 / 7.1 sign-in (email code, or on-screen phone code in synthetic/dev builds) ---------------- */
+export type LoginChallenge = OtpStartRes & { phone: string; email?: string };
+const loginMethod = (): 'email' | 'phone' =>
+  process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY !== 'true' && process.env.EXPO_PUBLIC_LOGIN_METHOD === 'email' ? 'email' : 'phone';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function PhoneScreen({ app, onCode, onBack }: { app: 'user' | 'partner'; onCode: (r: LoginChallenge) => void; onBack?: () => void }) {
+  const { t, api, lang } = useApp();
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const valid = !!normalizeIndianPhone(phone);
+  const syntheticOnly = process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true';
+  const byEmail = loginMethod() === 'email';
+  const phoneValid = syntheticOnly ? phone.trim() === SYNTHETIC_PHONE_INPUT : !!normalizeIndianPhone(phone);
+  const valid = phoneValid && (!byEmail || EMAIL_RE.test(email.trim()));
   const send = async () => {
     setBusy(true); setErr(null);
     try {
-      const r = await api.post<OtpStartRes>('/auth/otp/start', { phone, app });
-      onCode({ ...r, phone: normalizeIndianPhone(phone)! });
+      if (byEmail) {
+        const e = email.trim().toLowerCase();
+        const r = await api.post<OtpStartRes>('/auth/email/start', { email: e, phone, app, lang: lang ?? 'en' });
+        onCode({ ...r, phone: normalizeIndianPhone(phone)!, email: e });
+      } else {
+        const r = await api.post<OtpStartRes>('/auth/otp/start', { phone, app });
+        onCode({ ...r, phone: syntheticOnly ? SYNTHETIC_PHONE_INPUT : normalizeIndianPhone(phone)! });
+      }
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
+  const subtitle = syntheticOnly ? t('deployment.syntheticPhoneHint') : byEmail ? t('auth.emailSubtitle') : t('auth.phoneSubtitle');
+  const title = byEmail ? t('auth.emailTitle') : app === 'partner' ? t('auth.partnerSubtitle') : t('auth.phoneTitle');
   return (
     <Screen footer={<><Button title={t('auth.sendCode')} disabled={!valid} loading={busy} onPress={send} /><T v="labelMd" color={colors.onSurfaceVariant} center>{t('auth.terms')}</T></>}>
       {onBack ? <AppBar title="" onBack={onBack} /> : null}
@@ -54,16 +72,19 @@ export function PhoneScreen({ app, onCode, onBack }: { app: 'user' | 'partner'; 
           <View style={{ backgroundColor: colors.accent, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4, alignSelf: 'flex-start' }}><T v="labelMd" color={colors.onAccent}>{t('auth.partnerPerk')}</T></View>
         </Card>
       ) : null}
-      <T v="headlineMd">{app === 'partner' ? t('auth.partnerSubtitle') : t('auth.phoneTitle')}</T>
-      <T color={colors.onSurfaceVariant}>{t('auth.phoneSubtitle')}</T>
-      <Input label={t('auth.phoneLabel')} prefix="+91" keyboardType="phone-pad" maxLength={11} value={phone} onChangeText={setPhone} placeholder="98765 43210" autoFocus error={err} />
+      <T v="headlineMd">{title}</T>
+      <T color={colors.onSurfaceVariant}>{subtitle}</T>
+      {byEmail ? (
+        <Input label={t('auth.emailLabel')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} autoFocus />
+      ) : null}
+      <Input label={syntheticOnly ? t('deployment.syntheticPhoneLabel') : byEmail ? t('auth.emailPhoneLabel') : t('auth.phoneLabel')} prefix={syntheticOnly ? 'TEST' : '+91'} keyboardType="phone-pad" maxLength={11} value={phone} onChangeText={setPhone} placeholder={syntheticOnly ? SYNTHETIC_PHONE_INPUT : '98765 43210'} autoFocus={!byEmail} error={err} />
     </Screen>
   );
 }
 
 /* ---------------- 1.3 / 7.1 OTP ---------------- */
-export function OtpScreen({ challenge, onBack, onSignedIn }: { challenge: OtpStartRes & { phone: string }; onBack: () => void; onSignedIn: (r: OtpVerifyRes) => void }) {
-  const { t, api, signIn, app } = useApp();
+export function OtpScreen({ challenge, onBack, onSignedIn }: { challenge: LoginChallenge; onBack: () => void; onSignedIn: (r: OtpVerifyRes) => void }) {
+  const { t, api, signIn, app, lang } = useApp();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -80,12 +101,17 @@ export function OtpScreen({ challenge, onBack, onSignedIn }: { challenge: OtpSta
     } catch (e) { setErr(errMsg(e)); setCode(''); } finally { setBusy(false); }
   };
   const resend = async () => {
-    try { const r = await api.post<OtpStartRes>('/auth/otp/start', { phone: ch.phone, app }); setCh({ ...r, phone: ch.phone }); setLeft(30); } catch (e) { setErr(errMsg(e)); }
+    try {
+      const r = ch.email
+        ? await api.post<OtpStartRes>('/auth/email/start', { email: ch.email, phone: ch.phone, app, lang: lang ?? 'en' })
+        : await api.post<OtpStartRes>('/auth/otp/start', { phone: ch.phone, app });
+      setCh({ ...r, phone: ch.phone, email: ch.email }); setLeft(30);
+    } catch (e) { setErr(errMsg(e)); }
   };
   return (
     <Screen footer={<Button title={t('auth.verify')} disabled={code.length !== 6} loading={busy} onPress={() => verify()} />}>
       <AppBar title={t('auth.otpTitle')} onBack={onBack} />
-      <T color={colors.onSurfaceVariant}>{t('auth.otpSentTo', { phone: `${ch.phone.slice(0, 3)} ${ch.phone.slice(3, 8)} ${ch.phone.slice(8)}` })}</T>
+      <T color={colors.onSurfaceVariant}>{ch.email ? t('auth.emailSentTo', { email: ch.email }) : t('auth.otpSentTo', { phone: `${ch.phone.slice(0, 3)} ${ch.phone.slice(3, 8)} ${ch.phone.slice(8)}` })}</T>
       {ch.betaCode ? (
         <Card style={{ backgroundColor: colors.accentContainer, borderColor: colors.accent }}>
           <T v="titleMd" color={colors.onAccentContainer}>{t('auth.betaCodeNote', { code: ch.betaCode })}</T>
@@ -271,6 +297,7 @@ export function EditProfileScreen({ onBack, onSaved, title }: { onBack: () => vo
 
 /* ---------------- device helpers ---------------- */
 export async function currentPosition(): Promise<{ lat: number; lng: number } | null> {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return { lat: 17.4375, lng: 78.4482 };
   const perm = await Location.getForegroundPermissionsAsync();
   if (!perm.granted) {
     const req = await Location.requestForegroundPermissionsAsync();
@@ -284,17 +311,21 @@ export async function currentPosition(): Promise<{ lat: number; lng: number } | 
 
 /** Registers for Expo push. Needs a development/preview build on Android (Expo Go no longer supports remote push on Android). */
 export async function registerPush(api: ReturnType<typeof useApp>['api']): Promise<void> {
+  if (process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true') return;
   try {
     if (!Device.isDevice) return;
     if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.HIGH });
     const { status } = await Notifications.getPermissionsAsync();
     const final = status === 'granted' ? status : (await Notifications.requestPermissionsAsync()).status;
     if (final !== 'granted') return;
-    const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
-    const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+      || Constants.expoConfig?.extra?.eas?.projectId
+      || Constants.easConfig?.projectId;
+    if (!projectId) throw new Error('EAS project ID is missing. Link this app to EAS or set EXPO_PUBLIC_EAS_PROJECT_ID.');
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     await api.post('/me/push-token', { token, platform: Platform.OS });
-  } catch {
-    // Push is optional in the beta; in-app polling still updates every screen.
+  } catch (error) {
+    console.warn('[push] registration failed', error instanceof Error ? error.message : String(error));
   }
 }
 

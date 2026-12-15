@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "chaloride-api-test",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "NODE_ENV": "production",
+    "SYNTHETIC_DATA_ONLY": "true",
+    "MAPS_PROVIDER": "fixture",
+    "OTP_PROVIDER": "beta_screen",
+    "STORAGE_PROVIDER": "supabase",
+    "SUPABASE_URL": "https://replace-with-your-project.supabase.co",
+    "SUPABASE_KYC_BUCKET": "kyc",
+    "PUSH_PROVIDER": "mock",
+    "PUBLIC_WEB_URL": "http://localhost:3000",
+    "CORS_ORIGINS": "http://localhost:3000,http://localhost:3001"
+  },
+  "hyperdrive": [
+    {
+      "binding": "DB",
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "localConnectionString": "postgres://postgres:postgres@localhost:5432/chaloride"
+    }
+  ],
+  "triggers": {
+    "crons": ["30 21 * * *"]
+  }
+}
