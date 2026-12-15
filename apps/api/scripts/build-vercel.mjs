@@ -7,11 +7,11 @@ await rm(out, { recursive: true, force: true });
 const fn = `${out}/functions/index.func`;
 await mkdir(fn, { recursive: true });
 await build({
-  entryPoints: ['src/vercel.ts'], bundle: true, platform: 'node', target: 'node20', format: 'esm',
+  entryPoints: ['src/vercel.ts'], bundle: true, platform: 'node', target: 'node22', format: 'esm',
   outfile: `${fn}/index.mjs`, sourcemap: false, minify: false,
   banner: { js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);" },
 });
-await writeFile(`${fn}/.vc-config.json`, JSON.stringify({ runtime: 'nodejs20.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30 }, null, 2));
+await writeFile(`${fn}/.vc-config.json`, JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30 }, null, 2));
 await writeFile(`${out}/config.json`, JSON.stringify({
   version: 3,
   routes: [{ src: '/(.*)', dest: '/index' }],
