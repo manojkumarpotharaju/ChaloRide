@@ -1,7 +1,7 @@
 # ChaloRide — closed beta
 
 Ride-hailing (auto, mini, sedan; bike and pools behind switches) and intercity seat sharing for Hyderabad.
-This build is for **fictional-data testing only**. It is not ready for real riders or drivers.
+The local synthetic environment is for **fictional data only**. The mobile preview profiles target a separate pilot API; real-ride readiness is not yet verified.
 
 | What | Where | Status |
 |---|---|---|
@@ -15,7 +15,7 @@ This build is for **fictional-data testing only**. It is not ready for real ride
 | Mobile kit | `packages/app-kit` | Components, keyless map, shared screens |
 | Database | `supabase/migrations` | Postgres + PostGIS, RLS on every table, seat locking, state guards, ledger |
 
-**Test choices:** direct payment · test login codes displayed on screen · fixture maps or public OpenStreetMap services · polling · PostGIS matching. The displayed code does not verify phone ownership. Do not enter real phone numbers, KYC documents, contacts or locations. Details: [`docs/BETA.md`](docs/BETA.md). Remaining work: [`docs/COPILOT_TASKS.md`](docs/COPILOT_TASKS.md).
+**Synthetic test choices:** direct payment · test login codes displayed on screen · fixture maps · polling · PostGIS matching. Do not enter real phone numbers, KYC documents, contacts or locations in that environment. The separate pilot uses email login, which also does not verify phone ownership. Details: [`docs/BETA.md`](docs/BETA.md). Remaining work: [`docs/COPILOT_TASKS.md`](docs/COPILOT_TASKS.md).
 
 ---
 
@@ -69,6 +69,9 @@ For admin and web, create `.env.local` with `NEXT_PUBLIC_API_URL=http://localhos
 For a Vercel website build, set `NEXT_PUBLIC_API_URL` in the project environment to the deployed API's HTTPS base URL, without `/v1`, and redeploy. Vercel builds fail when this is missing or invalid instead of sending requests to the visitor's localhost. An API deployment and database are still required; an invite request is not a ride booking.
 
 ### Phone apps (Expo Go)
+The mobile preview profiles now target the pilot API with email login. These profiles can handle real personal data; confirm provider processing, private document storage, safety and device acceptance before distributing them. Email login does not verify phone ownership. The pilot API currently requires an invite.
+
+The following local steps describe the separate synthetic-only setup:
 1. Find your computer's Wi-Fi IP (`ipconfig` on Windows, `ipconfig getifaddr en0` on Mac), e.g. `192.168.1.10`.
 2. Create `apps/mobile-user/.env` and `apps/mobile-partner/.env`:
    ```

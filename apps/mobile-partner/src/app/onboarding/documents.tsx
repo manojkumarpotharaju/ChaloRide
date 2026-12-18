@@ -25,6 +25,7 @@ export default function Documents() {
       <AppBar title={t('partner.docsTitle')} onBack={() => router.replace(partner.status === 'draft' ? '/onboarding/vehicle' : '/')} right={<T v="labelMd" color={colors.onSurfaceVariant}>{t('onboarding.step', { a: 3, b: 3 })}</T>} />
       <T color={colors.onSurfaceVariant}>{t('partner.docsSubtitle')}</T>
       <Card style={{ backgroundColor: colors.successContainer }}><T v="labelMd" color={colors.onSuccessContainer}>{t('partner.noAadhaar')}</T></Card>
+      {process.env.EXPO_PUBLIC_SYNTHETIC_DATA_ONLY === 'true' ? <Card><T v="labelMd" color={colors.onSurfaceVariant}>{t('deployment.syntheticUploadsDisabled')}</T></Card> : null}
       {partner.requiredDocs.map((d) => <DocUpload key={d} docType={d as DocType} doc={byType.get(d)} onUploaded={refresh} />)}
     </Screen>
   );

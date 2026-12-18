@@ -4,7 +4,7 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-API.vercel.app", "EXPO_PUBLIC_WEB_URL": "https://REPLACE-WITH-YOUR-WEB.vercel.app" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://chalo-ride1.vercel.app", "EXPO_PUBLIC_WEB_URL": "https://chaloride.vercel.app", "EXPO_PUBLIC_SYNTHETIC_DATA_ONLY": "false", "EXPO_PUBLIC_LOGIN_METHOD": "email" }
     },
     "production": { "autoIncrement": true }
   }
