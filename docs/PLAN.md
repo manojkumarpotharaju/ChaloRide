@@ -24,7 +24,11 @@ AWS pilot preparation (T-217): an API Gateway HTTP API v2 Lambda handler can be 
 
 Vercel API build (T-218): the generated function runtime targets Node.js 22 instead of the discontinued Node.js 20. A Vercel deployment remains unverified.
 
-Website API configuration (T-219): Vercel builds now require an HTTPS `NEXT_PUBLIC_API_URL` rather than silently publishing a localhost API address. The separate Mumbai pilot database has been created but its migrations and API deployment remain unverified; this configuration check does not connect them.
+Website API configuration (T-219): Vercel builds require an HTTPS `NEXT_PUBLIC_API_URL` rather than silently publishing a localhost API address. The owner confirmed an invite request reached the separate pilot Supabase database through the deployed website and API.
+
+Partner document layout (T-220): the synthetic upload restriction is shown once above the document list rather than squeezing each label. The owner confirmed the English layout on a phone; Telugu and Hindi layout verification remain pending.
+
+Real-data mobile setup (T-221): mobile preview profiles target the deployed pilot API and email login. The owner requested open registration, but the live API still reports invite-only; authenticated configuration and end-to-end verification remain outstanding. Email login does not verify phone ownership.
 
 Current deployment task T-101 targets Cloudflare Workers Free + Hyperdrive for synthetic-data testing only. Cloudflare execution is global and has a 10 ms free CPU limit, so this is not the real-user beta host; see [README §2](../README.md) and [BETA.md](./BETA.md).
 The synthetic mobile login is restricted to `0000000000`, stored in the database as `synthetic:test-user` (migration `0003_synthetic_test_identity.sql`). T-101 remains open until the separate database and Workers are provisioned and deployment is verified.

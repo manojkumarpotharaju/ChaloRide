@@ -48,8 +48,8 @@ export function DocUpload({ docType, doc, onUploaded }: { docType: DocType; doc?
         {doc?.number_masked ? <T v="labelMd" color={colors.onSurfaceVariant}>{doc.number_masked}</T> : null}
         {doc?.rejection_reason && (status === 'rejected') ? <T v="labelMd" color={colors.danger}>{doc.rejection_reason}</T> : null}
       </View>
-      {syntheticOnly ? <T v="labelMd">{t('deployment.syntheticUploadsDisabled')}</T> : status !== 'verified' && status !== 'pending' ? <Button small kind={status === 'missing' ? 'primary' : 'outline'} title={status === 'missing' ? t('partner.upload') : t('partner.reupload')} onPress={() => setOpen(true)} />
-        : status === 'verified' && needsExpiry ? <Button small kind="ghost" title={t('partner.reupload')} onPress={() => setOpen(true)} /> : null}
+      {!syntheticOnly && (status !== 'verified' && status !== 'pending' ? <Button small kind={status === 'missing' ? 'primary' : 'outline'} title={status === 'missing' ? t('partner.upload') : t('partner.reupload')} onPress={() => setOpen(true)} />
+        : status === 'verified' && needsExpiry ? <Button small kind="ghost" title={t('partner.reupload')} onPress={() => setOpen(true)} /> : null)}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 32, padding: space.page, gap: space.md }}>
           <AppBar title={t(`partner.d_${docType}`)} onBack={() => setOpen(false)} />
