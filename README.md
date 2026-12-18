@@ -66,6 +66,8 @@ pnpm dev:web          # http://localhost:3000
 ```
 For admin and web, create `.env.local` with `NEXT_PUBLIC_API_URL=http://localhost:8787` (defaults to that if missing).
 
+For a Vercel website build, set `NEXT_PUBLIC_API_URL` in the project environment to the deployed API's HTTPS base URL, without `/v1`, and redeploy. Vercel builds fail when this is missing or invalid instead of sending requests to the visitor's localhost. An API deployment and database are still required; an invite request is not a ride booking.
+
 ### Phone apps (Expo Go)
 1. Find your computer's Wi-Fi IP (`ipconfig` on Windows, `ipconfig getifaddr en0` on Mac), e.g. `192.168.1.10`.
 2. Create `apps/mobile-user/.env` and `apps/mobile-partner/.env`:
